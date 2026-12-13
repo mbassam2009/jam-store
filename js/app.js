@@ -5,19 +5,18 @@
   var nf = new Intl.NumberFormat('ar-SA');
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-  var heroTimer = null;
 
   function sar(n) { return nf.format(n) + ' ر.س'; }
-  function priceHtml(p) { return '<span class="price">' + sar(J.price(p)) + '<s>' + nf.format(J.compareAt(p)) + '</s></span>'; }
-  // The chip beside the price: the set's own offer, or what the shopper saves.
-  function saveHtml(p) { return '<span class="save">' + (J.SETS[p.set].offer || 'وفّري ' + sar(J.compareAt(p) - J.price(p))) + '</span>'; }
+  // The price, with the crossed-out price after it.
+  function priceHtml(p) { return '<span class="price"><b>' + sar(J.price(p)) + '</b> <s>' + sar(J.compareAt(p)) + '</s></span>'; }
+  // The line beside the price: the set's own offer, or what the shopper saves.
+  function saveText(p) { return J.SETS[p.set].offer || 'وفّري ' + sar(J.compareAt(p) - J.price(p)); }
   function setName(p) { return 'طقم ' + J.SETS[p.set].ar; }
-  function alt(p) { return setName(p) + ' ' + p.color + ' في ' + J.CITIES[p.city].ar; }
+  function alt(p) { return setName(p) + ' ' + p.color; }
   function href(p) { return '#/p/' + p.set + '/' + p.key; }
-  var globe = null; // the spinning globe on the home page, while that page is open
-  function setTone(hex) { document.documentElement.style.setProperty('--tone', hex); if (globe) globe.setTone(hex); }
   function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   var WHATSAPP = 'https://wa.me/966504227762';
+  var PAY_METHODS = 'مدى، فيزا، ماستركارد و <span class="nw" dir="ltr">Apple Pay</span>';
 
   /* ---------- shop API (orders, stock, payment check) ---------- */
   var configured = !!J.API;
@@ -51,12 +50,12 @@
     return !!order && new Date(order.expires_at).getTime() - Date.now() > 60000 &&
       order.skus.slice().sort().join() === cart.slice().sort().join();
   }
+  // The bar at the very top: only shown while the shop cannot take real payments.
   function setPreviewBar() {
     var bar = document.getElementById('previewBar');
     if (!paymentsOn) { bar.hidden = false; bar.textContent = 'نسخة معاينة. الدفع غير مفعّل بعد.'; return; }
-    var test = testMode;
-    bar.hidden = !test;
-    if (test) bar.textContent = 'وضع تجريبي. الدفع ببطاقات اختبار فقط، وما ينخصم أي مبلغ.';
+    bar.hidden = !testMode;
+    if (testMode) bar.textContent = 'وضع تجريبي. الدفع ببطاقات اختبار فقط، وما ينخصم أي مبلغ.';
   }
 
   /* ---------- cart (kept in this browser only) ---------- */
@@ -70,20 +69,8 @@
   }
   function updateCount() {
     var el = document.getElementById('cartCount');
-    var was = el.textContent;
-    el.textContent = nf.format(cart.length);
+    el.textContent = '(' + nf.format(cart.length) + ')';
     el.dataset.full = cart.length > 0;
-    // a small jump when the number changes
-    if (was !== el.textContent && el.animate && !reduceMotion) {
-      el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.45)' }, { transform: 'scale(1)' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
-    }
-  }
-
-  var toastTimer;
-  function toast(msg) {
-    var t = document.getElementById('toast');
-    t.textContent = msg; t.classList.add('is-on');
-    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove('is-on'); }, 2200);
   }
 
   function sumsHtml() {
@@ -96,25 +83,28 @@
   function linesHtml(removable) {
     return cart.map(function (sku) {
       var p = J.bySku(sku);
-      return '<div class="line"><img src="' + J.img(p.model) + '" alt="' + alt(p) + '" loading="lazy">' +
-        '<div><div class="line__name">' + setName(p) + '</div><div class="line__color">' + p.color + '، فري سايز</div>' +
-        (removable ? '<button class="line__rm" type="button" data-rm="' + sku + '">حذف من السلة</button>' : '') + '</div>' +
-        '<div class="price">' + sar(J.price(p)) + '</div></div>';
+      return '<div class="line"><a class="line__img" href="' + href(p) + '"' + (removable ? ' data-close' : '') + '><img src="' + p.photo + '" alt="' + alt(p) + '" loading="lazy" width="675" height="900"></a>' +
+        '<div class="line__text"><div class="line__name">' + setName(p) + '</div><div class="line__color">' + p.color + '، فري سايز</div>' +
+        (removable ? '<button class="line__rm" type="button" data-rm="' + sku + '">حذف</button>' : '') + '</div>' +
+        '<div class="line__price">' + sar(J.price(p)) + '</div></div>';
     }).join('');
+  }
+  // How far the cart is from free shipping. The bar fills as the total grows.
+  function meterHtml() {
+    var t = totals();
+    if (t.left <= 0) return '<div class="meter meter--done"><p>التوصيل مجاني لطلبك.</p><div class="meter__bar"><i style="width:100%"></i></div></div>';
+    var pct = Math.min(100, Math.round(t.sub / J.SHIPPING.freeFrom * 100));
+    return '<div class="meter"><p>باقي ' + sar(t.left) + ' والتوصيل مجاني.</p><div class="meter__bar"><i style="width:' + pct + '%"></i></div></div>';
   }
   function renderCart() {
     var body = document.getElementById('cartBody');
     if (!cart.length) {
-      body.innerHTML = '<div class="empty"><p>السلة فاضية. اختاري طقمك ولونك.</p><a class="btn" href="#/" data-close>تسوّقي الأطقم</a></div>';
+      body.innerHTML = '<div class="empty"><p>سلتك فاضية.</p><a class="btn" href="#/shop" data-close>تسوّقي الأطقم</a></div>';
       return;
     }
-    var t = totals();
-    var pct = Math.min(100, Math.round(t.sub / J.SHIPPING.freeFrom * 100));
-    var meter = t.left > 0
-      ? '<div class="meter"><p>باقي ' + sar(t.left) + ' على الشحن المجاني</p><div class="meter__bar"><i style="width:' + pct + '%"></i></div></div>'
-      : '<div class="meter meter--done"><p>شحنك مجاني</p></div>';
-    body.innerHTML = linesHtml(true) + meter + sumsHtml() +
-      '<a class="btn btn--wide" href="#/checkout" data-close>إتمام الطلب</a>';
+    body.innerHTML = meterHtml() + '<div class="lines">' + linesHtml(true) + '</div>' + sumsHtml() +
+      '<a class="btn btn--wide" href="#/checkout" data-close>إتمام الطلب</a>' +
+      '<p class="cart__note">استرجاع أو استبدال خلال ٣٠ يوم. الدفع ب' + PAY_METHODS + '.</p>';
   }
 
   var lastFocus = null;
@@ -133,327 +123,197 @@
     if (lastFocus && lastFocus.focus) lastFocus.focus();
   }
   function addToCart(sku) {
-    if (cart.indexOf(sku) === -1) { cart.push(sku); saveCart(); updateCount(); toast('انضاف للسلة'); }
+    if (cart.indexOf(sku) === -1) { cart.push(sku); saveCart(); updateCount(); }
     openCart();
   }
   function removeFromCart(sku) {
     cart = cart.filter(function (s) { return s !== sku; });
     saveCart(); updateCount(); renderCart();
-    if (path === '#/checkout') route();
+    if (path === '#/checkout') route(true);
+  }
+
+  /* ---------- shared pieces ---------- */
+  // One look in a grid: photo, name, color, price. With a mouse, pointing at it shows the two pieces laid flat.
+  function cardHtml(p) {
+    return '<a class="card' + (p.stock ? '' : ' card--out') + '" href="' + href(p) + '">' +
+      '<span class="card__img"><img src="' + p.photo + '" alt="' + alt(p) + '" loading="lazy" width="675" height="900">' +
+      (finePointer && p.flat ? '<span class="card__flat"><img src="' + p.flat + '" alt="" loading="lazy" width="675" height="900"></span>' : '') +
+      (p.stock ? '' : '<span class="tag">نفد</span>') + '</span>' +
+      '<span class="card__meta"><span class="card__name">' + setName(p) + '</span><span class="card__color">' + p.color + '</span>' +
+      (p.stock ? priceHtml(p) : '<span class="price price--out">نفد هذا اللون</span>') + '</span></a>';
+  }
+  function setHeadHtml(k, tag) {
+    var s = J.SETS[k], first = J.inSet(k)[0];
+    return '<' + tag + ' class="sethead__name">طقم ' + s.ar + ' <span class="latin" lang="en" dir="ltr">' + s.en + '</span></' + tag + '>' +
+      '<p class="sethead__line">' + s.line + '</p>' +
+      '<p class="sethead__price">' + priceHtml(first) + '<span class="offer">' + saveText(first) + '</span></p>';
   }
 
   /* ---------- home ---------- */
-  var ICON_NEXT = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  var ICON_PREV = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  function coords(c) {
-    return Math.abs(c.lat).toFixed(2) + '°' + (c.lat >= 0 ? 'N' : 'S') + ' ' + Math.abs(c.lon).toFixed(2) + '°' + (c.lon >= 0 ? 'E' : 'W');
-  }
-  function lookHtml(p) {
-    var c = J.CITIES[p.city];
-    return '<a class="look' + (p.stock ? '' : ' look--out') + '" href="' + href(p) + '" data-sku="' + p.sku + '" style="--c:' + p.hex + '" draggable="false">' +
-      '<span class="look__img"><img src="' + J.img(p.model) + '" alt="' + alt(p) + '" loading="lazy" width="675" height="900" draggable="false">' +
-      '<span class="code">' + c.code + '</span>' + (p.stock ? '' : '<span class="stamp">نفد</span>') + '</span></a>';
-  }
-  function focusHtml(p) {
-    var c = J.CITIES[p.city], inCart = cart.indexOf(p.sku) !== -1;
-    return '<div class="focus__info"><p class="focus__color">' + p.color + '</p>' +
-      '<p class="focus__city">' + c.ar + '<span class="code-inline">' + c.code + '</span></p></div>' +
-      '<div class="focus__buy">' + (p.stock ? priceHtml(p) + (J.SETS[p.set].offer ? saveHtml(p) : '') : '<span class="price price--out">نفد هذا اللون</span>') +
-      (p.stock ? '<button class="btn" type="button" data-add="' + p.sku + '">' + (inCart ? 'في السلة، عرض السلة' : 'أضيفي للسلة') + '</button>' : '') +
-      '<a class="btn btn--ghost" href="' + href(p) + '">تفاصيل الطقم</a></div>';
+  // The rail: every color of a set side by side as tall slices. The one under the pointer opens to the full photo.
+  function railHtml(k) {
+    var list = J.inSet(k);
+    return '<div class="rail" data-rail="' + k + '">' + list.map(function (p, i) {
+      return '<a class="slice' + (i === 0 ? ' is-open' : '') + (p.stock ? '' : ' slice--out') + '" href="' + href(p) + '" style="--c:' + p.hex + '">' +
+        '<span class="slice__img"><img src="' + p.photo + '" alt="' + alt(p) + '" loading="lazy" width="675" height="900"></span>' +
+        '<span class="slice__cap"><i class="dot" aria-hidden="true"></i><span class="slice__name">' + p.color + '</span>' +
+        '<span class="slice__price">' + (p.stock ? sar(J.price(p)) : 'نفد') + '</span></span></a>';
+    }).join('') + '</div>';
   }
   function homeHtml() {
-    var first = J.bySku(J.HERO[0]), fc = J.CITIES[first.city];
-    var gates = J.HERO.map(function (sku, i) {
-      var p = J.bySku(sku), c = J.CITIES[p.city];
-      return '<button class="gate" type="button" data-hero="' + i + '" aria-pressed="' + (i === 0) + '">' +
-        '<span class="gate__code">' + c.code + '</span><span class="gate__city">' + c.ar + '</span></button>';
+    var lead = J.SET_ORDER[0], leadSet = J.SETS[lead], looks = J.inSet(lead), first = looks[0];
+    var hero = looks.map(function (p) {
+      return '<a class="hero__look' + (p.stock ? '' : ' hero__look--out') + '" href="' + href(p) + '">' +
+        '<img src="' + p.photo + '" alt="' + alt(p) + '" width="900" height="1200" fetchpriority="high">' +
+        '<span class="hero__color">' + p.color + (p.stock ? '' : '، نفد') + '</span></a>';
     }).join('');
-    var pins = J.HERO.map(function (sku, i) {
-      var p = J.bySku(sku), c = J.CITIES[p.city];
-      return '<button class="pin" type="button" tabindex="-1" data-city="' + p.city + '" data-hero="' + i + '"><span>' + c.code + '</span></button>';
+    var rails = J.SET_ORDER.slice(1).map(function (k) {
+      var n = J.inSet(k).length;
+      return '<section class="setrow" id="set-' + k + '">' +
+        '<div class="sethead">' + setHeadHtml(k, 'h2') +
+        '<a class="textlink" href="#/set/' + k + '">كل ألوان ' + J.SETS[k].ar + ' (' + nf.format(n) + ')</a></div>' +
+        railHtml(k) + '</section>';
     }).join('');
-    var rows = J.SET_ORDER.map(function (k) {
-      var s = J.SETS[k], list = J.inSet(k);
-      var dots = list.map(function (p) { return '<span class="dot' + (p.stock ? '' : ' dot--out') + '" style="background:' + p.hex + '"></span>'; }).join('');
-      return '<a class="row" href="#/set/' + k + '" data-preview="' + J.img(list[0].model) + '" style="--c:' + list[0].hex + '">' +
-        '<span class="row__name">' + s.ar + '<small>' + s.en + '</small></span>' +
-        '<span class="row__top">' + s.line + '</span><span class="row__dots" aria-hidden="true">' + dots + '</span>' +
-        '<span class="row__price">' + nf.format(J.price(list[0])) + '<small>ر.س</small></span></a>';
-    }).join('');
-    var sets = J.SET_ORDER.map(function (k) {
-      var s = J.SETS[k], list = J.inSet(k);
-      var sw = list.map(function (p, i) {
-        return '<button class="swatch' + (p.stock ? '' : ' swatch--out') + '" type="button" data-flow-go="' + k + ':' + i + '" aria-pressed="false" aria-label="' + p.color + (p.stock ? '' : '، نفد') + '" style="--c:' + p.hex + '"></button>';
-      }).join('');
-      return '<section class="set" id="set-' + k + '" data-set="' + k + '">' +
-        '<div class="set__head"><div><h2 class="set__name">طقم ' + s.ar + '</h2><p class="set__top">' + s.line + '</p></div>' +
-        '<div class="set__nav"><button class="arrow" type="button" data-flow-step="' + k + ':-1" aria-label="اللون السابق">' + ICON_PREV + '</button>' +
-        '<button class="arrow" type="button" data-flow-step="' + k + ':1" aria-label="اللون التالي">' + ICON_NEXT + '</button></div></div>' +
-        '<div class="flow" data-flow="' + k + '">' + list.map(lookHtml).join('') + '</div>' +
-        '<div class="set__foot"><div class="swatches" role="group" aria-label="ألوان طقم ' + s.ar + '">' + sw + '</div>' +
-        '<div class="focus" id="focus-' + k + '"></div></div></section>';
-    }).join('');
-    return '<section class="hero"><div class="hero__in">' +
-      '<div class="hero__text"><h1 class="hero__title"><span class="ln"><span>طقم واحد.</span></span> <span class="ln"><span>ست مدن.</span></span></h1>' +
-      '<p class="hero__lede">أطقم من قطعتين، ولكل لون مدينة. لفّي الكرة واختاري مدينتك.</p>' +
-      '<div class="hero__cta"><a class="btn" href="#/set/' + J.SET_ORDER[0] + '">تسوّقي الأطقم</a><span class="hero__price">الأطقم من ' + sar(J.fromPrice()) + '</span></div>' +
-      '<div class="gates" role="group" aria-label="المدن">' + gates + '</div></div>' +
-      '<div class="stage" id="stage"><div class="orbit" id="orbit"><canvas class="globe" id="globe" aria-hidden="true"></canvas></div>' +
-      '<div class="grab" id="grab" aria-hidden="true"></div>' +
-      '<div class="pins" id="pins" aria-hidden="true">' + pins + '</div>' +
-      '<p class="readout" id="readout" dir="ltr" aria-hidden="true">' + fc.code + ' ' + coords(fc) + '</p>' +
-      '<a class="portal" id="heroTag" href="' + href(first) + '"><span class="portal__img" id="portalImg">' +
-      '<img class="is-on" id="heroA" src="' + J.img(first.model) + '" alt="' + alt(first) + '" width="675" height="900"><img id="heroB" alt="" width="675" height="900"></span>' +
-      '<span class="portal__meta" id="heroMeta"><strong>' + setName(first) + '</strong><span>' + first.color + '، ' + sar(J.price(first)) + '</span></span></a>' +
-      '<p class="stage__hint" id="stageHint">اسحبي الكرة</p></div>' +
+    return '<section class="hero">' +
+      '<div class="hero__looks">' + hero + '</div>' +
+      '<div class="hero__text">' +
+      '<div><h1 class="hero__title">طقم ' + leadSet.ar + ' <span class="latin" lang="en" dir="ltr">' + leadSet.en + '</span></h1>' +
+      '<p class="hero__line">' + leadSet.line + '. القطعتين في طقم واحد.</p></div>' +
+      '<div class="hero__buy"><p class="hero__price">' + priceHtml(first) + '<span class="offer">' + saveText(first) + '</span></p>' +
+      '<a class="btn" href="#/set/' + lead + '">تسوّقي ' + leadSet.ar + '</a></div>' +
       '</div></section>' +
-      '<section class="index"><div class="index__in"><h2 class="index__title">عبايات المخمل أول، وبعدها أربع قصّات.</h2><div class="index__rows" id="indexRows">' + rows + '</div></div>' +
-      '<div class="floater" id="floater" aria-hidden="true"><img alt=""></div></section>' +
-      sets +
-      '<section class="facts"><dl class="facts__in">' +
-      '<div><dt>طقم كامل</dt><dd>السعر يشمل القطعتين</dd></div>' +
-      '<div><dt>فري سايز</dt><dd>قصّة واسعة ومريحة</dd></div>' +
-      '<div><dt>توصيل أرامكس</dt><dd>' + sar(J.SHIPPING.fee) + '، ومجاني من ' + sar(J.SHIPPING.freeFrom) + '</dd></div>' +
-      '<div><dt>واتساب</dt><dd>اسألينا عن أي طقم قبل الطلب</dd></div></dl></section>';
+      '<div class="lede"><h2>قميص أو بلوزة مع بنطلون واسع، بأربع قصّات.</h2>' +
+      '<p>كل طقم قطعتين بنفس القماش واللون. الأطقم من ' + sar(J.fromPrice()) + '.</p></div>' +
+      rails +
+      '<section class="service" aria-label="خدمة JAM"><dl>' +
+      '<div><dt>التوصيل</dt><dd>' + J.SHIPPING.carrier + ' ' + sar(J.SHIPPING.fee) + '، ومجاني للطلبات من ' + sar(J.SHIPPING.freeFrom) + '.</dd></div>' +
+      '<div><dt>الاسترجاع</dt><dd><a href="#/returns">استرجاع أو استبدال خلال ٣٠ يوم</a> من الاستلام.</dd></div>' +
+      '<div><dt>المقاس</dt><dd>فري سايز لكل الأطقم.</dd></div>' +
+      '<div><dt>عندك سؤال؟</dt><dd><a href="' + WHATSAPP + '" target="_blank" rel="noopener">كلمينا واتساب</a> قبل الطلب.</dd></div>' +
+      '</dl></section>';
+  }
+  function initRails() {
+    Array.prototype.forEach.call(document.querySelectorAll('.rail'), function (rail) {
+      function open(slice) {
+        if (!slice || slice.classList.contains('is-open')) return;
+        var was = rail.querySelector('.slice.is-open');
+        if (was) was.classList.remove('is-open');
+        slice.classList.add('is-open');
+      }
+      if (finePointer) rail.addEventListener('pointerover', function (e) { open(e.target.closest('.slice')); });
+      rail.addEventListener('focusin', function (e) { open(e.target.closest('.slice')); });
+    });
   }
 
-  /* hero: one look per city, shown in the window beside the globe */
-  var heroTurn = 0, heroAt = 0, readoutTimer = null;
-  function setReadout(c) {
-    var el = document.getElementById('readout');
-    if (!el) return;
-    var final = c.code + ' ' + coords(c);
-    clearInterval(readoutTimer);
-    if (reduceMotion) { el.textContent = final; return; }
-    // numbers roll for a moment before they land on the new city
-    var n = 0;
-    readoutTimer = setInterval(function () {
-      n++;
-      if (n >= 9 || !el.isConnected) { clearInterval(readoutTimer); el.textContent = final; return; }
-      el.textContent = final.replace(/\d/g, function (d, i) { return i < n * 2 ? d : String(Math.floor(Math.random() * 10)); });
-    }, 45);
-  }
-  function showHero(i, userPicked) {
-    var p = J.bySku(J.HERO[i]);
-    var a = document.getElementById('heroA'), b = document.getElementById('heroB');
-    if (!a) return;
-    var url = J.img(p.model), turn = ++heroTurn;
-    // Swap photo, tint and label together, and only once the photo has arrived.
-    var pre = new Image();
-    pre.onload = pre.onerror = function () {
-      if (turn !== heroTurn || !a.isConnected) return;
-      var next = a.classList.contains('is-on') ? b : a, prev = next === a ? b : a;
-      next.src = url; next.alt = alt(p);
-      next.classList.add('is-on'); prev.classList.remove('is-on');
-      setTone(p.hex);
-      document.getElementById('heroTag').href = href(p);
-      document.getElementById('heroMeta').innerHTML = '<strong>' + setName(p) + '</strong><span>' + p.color + '، ' + sar(J.price(p)) + '</span>';
-    };
-    pre.src = url;
-    Array.prototype.forEach.call(document.querySelectorAll('.gate'), function (g, n) { g.setAttribute('aria-pressed', n === i); });
-    heroAt = i;
-    if (globe) globe.flyTo(p.city);
-    setReadout(J.CITIES[p.city]);
-    if (userPicked) stopHero();
-  }
-  function stopHero() { clearInterval(heroTimer); heroTimer = null; }
-  function startHero() {
-    stopHero();
-    if (reduceMotion) return;
-    heroTimer = setInterval(function () {
-      if (document.hidden || window.scrollY > window.innerHeight * 0.7) return;
-      showHero((heroAt + 1) % J.HERO.length, false);
-    }, 5200);
-  }
-  function initGlobe() {
-    var canvas = document.getElementById('globe');
-    if (!canvas || !window.JAMGlobe) return;
-    var portal = document.getElementById('heroTag'), orbit = document.getElementById('orbit'), first = J.bySku(J.HERO[0]);
-    globe = window.JAMGlobe({
-      canvas: canvas, grab: document.getElementById('grab'), pins: document.getElementById('pins'), cities: J.CITIES,
-      active: first.city, tone: first.hex, still: reduceMotion,
-      // The canvas is 136% of the stage (see .orbit). The planet sits at 42% of the stage and is 80% of it wide.
-      geometry: function (w, h) { var m = Math.min(w, h); return { cx: w * 0.4412, cy: h * 0.4412, r: m * 0.2941 }; },
-      anchor: function () { return { x: portal.offsetLeft + portal.offsetWidth / 2 - orbit.offsetLeft, y: portal.offsetTop + 4 - orbit.offsetTop }; },
-      onPick: function (city) {
-        for (var i = 0; i < J.HERO.length; i++) if (J.bySku(J.HERO[i]).city === city) { showHero(i, true); break; }
-      },
-      onGrab: function () {
-        stopHero();
-        var hint = document.getElementById('stageHint'); if (hint) hint.classList.add('is-gone');
-      }
-    });
-    // the photo leans a little toward the pointer
-    var stage = document.getElementById('stage'), pic = document.getElementById('portalImg');
-    if (finePointer && !reduceMotion) {
-      stage.addEventListener('pointermove', function (e) {
-        var r = stage.getBoundingClientRect();
-        var x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-        pic.style.transform = 'perspective(900px) rotateY(' + (x * 10).toFixed(2) + 'deg) rotateX(' + (-y * 8).toFixed(2) + 'deg)';
-      });
-      stage.addEventListener('pointerleave', function () { pic.style.transform = ''; });
+  /* ---------- shop: all the sets, or one set ---------- */
+  function shopHtml(k) {
+    if (k) {
+      return '<section class="shop"><p class="crumb"><a href="#/">الرئيسية</a> / <a href="#/shop">كل الأطقم</a></p>' +
+        '<header class="sethead sethead--page">' + setHeadHtml(k, 'h1') + '</header>' +
+        '<div class="grid">' + J.inSet(k).map(cardHtml).join('') + '</div></section>';
     }
-  }
-  function killHome() {
-    stopHero(); clearInterval(readoutTimer);
-    if (globe) { globe.destroy(); globe = null; }
-    flows = {};
-  }
-
-  /* the four sets: each one is a ring of looks that turns as it scrolls */
-  var flows = {};
-  function flowTarget(f, i) { var c = f.cards[i]; return c.offsetLeft + c.offsetWidth / 2 - f.el.clientWidth / 2; }
-  function centerFlow(f, i, instant) {
-    i = Math.max(0, Math.min(f.cards.length - 1, i));
-    f.el.scrollTo({ left: flowTarget(f, i), behavior: instant || reduceMotion ? 'auto' : 'smooth' });
-  }
-  function layoutFlow(f) {
-    var mid = f.el.scrollLeft + f.el.clientWidth / 2, best = 0, bestD = 1e9;
-    f.cards.forEach(function (c, i) {
-      var d = (c.offsetLeft + c.offsetWidth / 2 - mid) / c.offsetWidth, ad = Math.abs(d);
-      if (ad < bestD) { bestD = ad; best = i; }
-      c.style.setProperty('--d', Math.max(-2.6, Math.min(2.6, d)).toFixed(3));
-      c.style.setProperty('--ad', Math.min(2.6, ad).toFixed(3));
-    });
-    if (best !== f.focus) setFlowFocus(f, best);
-  }
-  function setFlowFocus(f, i) {
-    f.focus = i;
-    var p = f.items[i];
-    f.cards.forEach(function (c, n) { c.classList.toggle('is-focus', n === i); });
-    Array.prototype.forEach.call(f.section.querySelectorAll('.swatch'), function (s, n) { s.setAttribute('aria-pressed', n === i); });
-    f.section.style.setProperty('--c', p.hex);
-    f.panel.innerHTML = focusHtml(p);
-    var arrows = f.section.querySelectorAll('.arrow');
-    arrows[0].disabled = i === 0; arrows[1].disabled = i === f.cards.length - 1;
-  }
-  function initFlows() {
-    flows = {};
-    Array.prototype.forEach.call(document.querySelectorAll('.flow'), function (el) {
-      var set = el.dataset.flow;
-      var f = { el: el, set: set, cards: Array.prototype.slice.call(el.children), items: J.inSet(set), focus: -1, raf: 0,
-        section: document.getElementById('set-' + set), panel: document.getElementById('focus-' + set) };
-      flows[set] = f;
-      el.addEventListener('scroll', function () {
-        if (!f.raf) f.raf = requestAnimationFrame(function () { f.raf = 0; layoutFlow(f); });
-      }, { passive: true });
-      // mouse: grab the ring and pull it
-      var st = null;
-      el.addEventListener('pointerdown', function (e) {
-        if (e.pointerType !== 'mouse' || e.button) return;
-        st = { x: e.clientX, left: el.scrollLeft, moved: false, id: e.pointerId };
-      });
-      el.addEventListener('pointermove', function (e) {
-        if (!st) return;
-        var dx = e.clientX - st.x;
-        if (!st.moved && Math.abs(dx) < 6) return;
-        if (!st.moved) { st.moved = true; el.classList.add('is-dragging'); try { el.setPointerCapture(st.id); } catch (err) { /* no capture */ } }
-        el.scrollLeft = st.left - dx;
-      });
-      function end() {
-        if (!st) return;
-        var moved = st.moved; st = null;
-        if (!moved) return;
-        centerFlow(f, f.focus);
-        el.classList.remove('is-dragging');
-      }
-      el.addEventListener('pointerup', end);
-      el.addEventListener('pointercancel', end);
-      el.addEventListener('dragstart', function (e) { e.preventDefault(); });
-      centerFlow(f, Math.min(2, Math.floor((f.cards.length - 1) / 2)), true);
-      layoutFlow(f);
-    });
-  }
-  window.addEventListener('resize', function () {
-    Object.keys(flows).forEach(function (k) { var f = flows[k]; if (f.el.isConnected) { centerFlow(f, f.focus, true); layoutFlow(f); } });
-  });
-
-  /* the list of sets: a photo follows the pointer along the rows */
-  function initFloater() {
-    var box = document.getElementById('floater'), rows = document.getElementById('indexRows');
-    if (!box || !rows || !finePointer) return;
-    var img = box.firstChild;
-    rows.addEventListener('pointermove', function (e) {
-      var row = e.target.closest('.row');
-      if (!row) { box.classList.remove('is-on'); return; }
-      if (img.getAttribute('src') !== row.dataset.preview) img.src = row.dataset.preview;
-      box.style.transform = 'translate3d(' + e.clientX + 'px,' + e.clientY + 'px,0)';
-      box.classList.add('is-on');
-    });
-    rows.addEventListener('pointerleave', function () { box.classList.remove('is-on'); });
-  }
-  function initHome() {
-    initGlobe();
-    initFlows();
-    initFloater();
+    return '<section class="shop"><p class="crumb"><a href="#/">الرئيسية</a></p>' +
+      '<header class="sethead sethead--page"><h1 class="sethead__name">كل الأطقم</h1>' +
+      '<p class="sethead__line">كل طقم من قطعتين. فري سايز.</p></header>' +
+      J.SET_ORDER.map(function (s) {
+        return '<div class="shop__group"><div class="shop__grouphead"><h2><a href="#/set/' + s + '">طقم ' + J.SETS[s].ar + '</a></h2><p>' + J.SETS[s].line + '</p></div>' +
+          '<div class="grid">' + J.inSet(s).map(cardHtml).join('') + '</div></div>';
+      }).join('') + '</section>';
   }
 
   /* ---------- product page ---------- */
   function productHtml(p) {
-    var s = J.SETS[p.set], c = J.CITIES[p.city];
+    var s = J.SETS[p.set];
     var inCart = cart.indexOf(p.sku) !== -1;
-    var dest = J.inSet(p.set).map(function (q) {
-      var qc = J.CITIES[q.city];
-      return '<a class="dest__item' + (q.stock ? '' : ' dest__item--out') + '" href="' + href(q) + '"' + (q.sku === p.sku ? ' aria-current="true"' : '') + ' style="--c:' + q.hex + '">' +
-        '<span class="dot" style="background:' + q.hex + '"></span>' +
-        '<span><span class="dest__color">' + q.color + '</span><span class="dest__city">' + (q.stock ? qc.ar : 'نفد') + '</span></span>' +
-        '<span class="dest__code">' + qc.code + '</span></a>';
-    }).join('');
     var labels = s.shots || [];
-    var thumbs = '<button class="thumb" type="button" aria-pressed="true" data-img="' + J.img(p.model) + '"><img src="' + J.img(p.model) + '" alt="' + (labels[0] || 'صورة العارضة') + '"></button>' +
-      (p.flat ? '<button class="thumb thumb--flat" type="button" aria-pressed="false" data-flat="1" data-img="' + J.img(p.flat) + '"><img src="' + J.img(p.flat) + '" alt="صورة القطعتين" loading="lazy"></button>' : '') +
-      p.more.map(function (id, i) {
-        return '<button class="thumb" type="button" aria-pressed="false" data-img="' + J.img(id) + '"><img src="' + J.img(id) + '" alt="' + (labels[i + 1] || 'صورة إضافية') + '" loading="lazy"></button>';
-      }).join('');
-    var buy = p.stock
-      ? '<button class="btn btn--wide" type="button" data-add="' + p.sku + '">' + (inCart ? 'في السلة، عرض السلة' : 'أضيفي للسلة') + '</button>' +
-        '<p class="buy__note">توصيل ' + J.SHIPPING.carrier + ' ' + sar(J.SHIPPING.fee) + '، ومجاني للطلبات من ' + sar(J.SHIPPING.freeFrom) + '.</p>'
-      : '<button class="btn btn--wide" type="button" disabled>نفد هذا اللون</button><p class="buy__note">اختاري لون ثاني من نفس الطقم.</p>';
-    var more = J.SET_ORDER.filter(function (k) { return k !== p.set; }).map(function (k) {
-      var q = J.inSet(k)[0];
-      return '<a class="mini" href="' + href(q) + '" style="--c:' + q.hex + '"><span class="mini__img"><img src="' + J.img(q.model) + '" alt="' + alt(q) + '" loading="lazy" width="675" height="900"></span>' +
-        '<span class="mini__name">طقم ' + J.SETS[k].ar + '</span><span class="mini__top">' + J.SETS[k].top + '</span></a>';
+    var photos = [{ src: p.photo, alt: alt(p) }];
+    if (p.flat) photos.push({ src: p.flat, alt: setName(p) + ' ' + p.color + '، القطعتين', flat: true });
+    p.more.forEach(function (src, i) { photos.push({ src: src, alt: setName(p) + ' ' + p.color + '، ' + (labels[i + 1] || 'صورة إضافية') }); });
+    var gallery = photos.map(function (ph, i) {
+      return '<figure class="shot' + (ph.flat ? ' shot--flat' : '') + '"><img src="' + ph.src + '" alt="' + ph.alt + '" width="900" height="1200"' + (i ? ' loading="lazy"' : ' fetchpriority="high"') + '></figure>';
     }).join('');
-    return '<section class="pdp"><div class="pdp__in">' +
-      '<div class="gallery"><div class="gallery__main" id="zoom"><img id="mainImg" src="' + J.img(p.model) + '" alt="' + alt(p) + '" width="675" height="900">' +
-      '<span class="code code--big">' + c.code + '</span><span class="gallery__coords" dir="ltr">' + coords(c) + '</span></div>' +
-      '<div class="gallery__thumbs">' + thumbs + '</div></div>' +
-      '<div class="pdp__info"><p class="crumb"><a href="#/">الرئيسية</a> / <a href="#/set/' + p.set + '">طقم ' + s.ar + '</a></p>' +
-      '<h1 class="pdp__title">طقم ' + s.ar + '</h1>' +
-      '<p class="pdp__sub">' + p.color + '، ' + c.ar + '</p>' +
-      '<p class="pdp__price">' + priceHtml(p) + saveHtml(p) + '</p>' +
-      '<div class="dest"><p class="dest__label">اختاري اللون</p><div class="dest__list">' + dest + '</div></div>' +
+    var colors = J.inSet(p.set).map(function (q) {
+      return '<a class="swatch' + (q.stock ? '' : ' swatch--out') + '" href="' + href(q) + '"' + (q.sku === p.sku ? ' aria-current="true"' : '') +
+        ' style="--c:' + q.hex + '" title="' + q.color + (q.stock ? '' : '، نفد') + '"><span class="sr">' + q.color + (q.stock ? '' : '، نفد') + '</span></a>';
+    }).join('');
+    var addLabel = inCart ? 'في السلة، عرض السلة' : 'أضيفي للسلة';
+    var buy = p.stock
+      ? '<button class="btn btn--wide" id="addBtn" type="button" data-add="' + p.sku + '">' + addLabel + '</button>'
+      : '<button class="btn btn--wide" id="addBtn" type="button" disabled>نفد هذا اللون</button><p class="buy__out">اختاري لون ثاني من نفس الطقم.</p>';
+    var more = J.SET_ORDER.filter(function (k) { return k !== p.set; }).map(function (k) { return cardHtml(J.inSet(k)[0]); }).join('');
+    return '<section class="pdp">' +
+      '<div class="pdp__in">' +
+      '<div class="pdp__media"><div class="gallery gallery--' + photos.length + '" id="gallery">' + gallery + '</div>' +
+      (photos.length > 1 ? '<p class="gallery__count" id="galCount" aria-hidden="true">' + nf.format(1) + ' / ' + nf.format(photos.length) + '</p>' : '') + '</div>' +
+      '<div class="pdp__info">' +
+      '<p class="crumb"><a href="#/">الرئيسية</a> / <a href="#/set/' + p.set + '">طقم ' + s.ar + '</a></p>' +
+      '<h1 class="pdp__title">طقم ' + s.ar + ' <span class="latin" lang="en" dir="ltr">' + s.en + '</span></h1>' +
+      '<p class="pdp__line">' + s.line + '</p>' +
+      '<p class="pdp__price">' + priceHtml(p) + '<span class="offer">' + saveText(p) + '</span></p>' +
+      '<div class="pick"><p class="pick__label">اللون: <b>' + p.color + '</b></p><div class="pick__list">' + colors + '</div></div>' +
+      '<div class="pick"><p class="pick__label">المقاس: <b>فري سايز</b></p></div>' +
       '<div class="buy">' + buy + '</div>' +
-      '<dl class="spec"><div><dt>القطع</dt><dd>' + s.line + '</dd></div>' +
-      '<div><dt>المقاس</dt><dd>فري سايز</dd></div>' +
+      '<ul class="assure">' +
+      '<li>السعر يشمل القطعتين: ' + s.pieces + '.</li>' +
+      '<li>توصيل ' + J.SHIPPING.carrier + ' ' + sar(J.SHIPPING.fee) + '، ومجاني للطلبات من ' + sar(J.SHIPPING.freeFrom) + '.</li>' +
+      '<li><a href="#/returns">استرجاع أو استبدال خلال ٣٠ يوم</a>.</li>' +
+      '</ul>' +
+      '<div class="facts">' +
+      '<details open><summary>تفاصيل الطقم</summary><dl>' +
+      '<div><dt>القطع</dt><dd>' + s.line + '</dd></div>' +
       '<div><dt>اللون</dt><dd>' + p.color + '</dd></div>' +
-      '<div><dt>السعر</dt><dd>يشمل القطعتين: ' + s.pieces + '</dd></div>' +
-      '<div><dt>الاسترجاع</dt><dd><a href="#/returns">استرجاع أو استبدال خلال ٣٠ يوم</a></dd></div></dl>' +
+      '<div><dt>المقاس</dt><dd>فري سايز، مقاس واحد</dd></div></dl></details>' +
+      '<details><summary>المقاس والقياسات</summary><p>الطقم فري سايز. لو تبين القياسات قبل الطلب، <a href="' + WHATSAPP + '" target="_blank" rel="noopener">كلمينا واتساب</a>.</p></details>' +
+      '<details><summary>التوصيل والاسترجاع</summary><p>التوصيل مع ' + J.SHIPPING.carrier + ' بـ ' + sar(J.SHIPPING.fee) + '، ومجاني للطلبات من ' + sar(J.SHIPPING.freeFrom) + '. تقدرين ترجّعين الطقم أو تبدّلينه خلال ٣٠ يوم من استلامه. <a href="#/returns">التفاصيل</a></p></details>' +
+      '<details><summary>الدفع</summary><p>' + PAY_METHODS + '.</p></details>' +
+      '</div>' +
       '</div></div>' +
-      '<div class="more"><h2 class="more__title">قصّات ثانية</h2><div class="more__list">' + more + '</div></div></section>';
+      '<div class="more"><h2 class="more__title">أطقم ثانية</h2><div class="grid grid--4">' + more + '</div></div>' +
+      (p.stock ? '<div class="buybar" id="buyBar" hidden><div class="buybar__text"><span>' + setName(p) + '، ' + p.color + '</span>' + priceHtml(p) + '</div>' +
+        '<button class="btn" type="button" data-add="' + p.sku + '">' + addLabel + '</button></div>' : '') +
+      '</section>';
   }
-  /* product photo: move the pointer over it to look closer */
-  function initZoom() {
-    var box = document.getElementById('zoom'), img = document.getElementById('mainImg');
-    if (!box || !finePointer) return;
-    box.addEventListener('pointermove', function (e) {
-      if (box.classList.contains('is-flat')) return;
-      var r = box.getBoundingClientRect();
-      img.style.transformOrigin = ((e.clientX - r.left) / r.width * 100).toFixed(1) + '% ' + ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%';
-      box.classList.add('is-zoom');
-    });
-    box.addEventListener('pointerleave', function () { box.classList.remove('is-zoom'); });
+  var buyWatch = null;
+  function initProduct() {
+    // phone: the photos swipe sideways, and the counter under them follows
+    var gal = document.getElementById('gallery'), count = document.getElementById('galCount');
+    if (gal && count) {
+      var n = gal.children.length, tick = 0;
+      gal.addEventListener('scroll', function () {
+        if (tick) return;
+        tick = requestAnimationFrame(function () {
+          tick = 0;
+          var i = Math.round(Math.abs(gal.scrollLeft) / Math.max(1, gal.clientWidth));
+          count.textContent = nf.format(Math.min(n, i + 1)) + ' / ' + nf.format(n);
+        });
+      }, { passive: true });
+    }
+    // phone: while the add button is off screen, a bar with the same button stays at the bottom
+    var btn = document.getElementById('addBtn'), bar = document.getElementById('buyBar');
+    if (buyWatch) { buyWatch.disconnect(); buyWatch = null; }
+    if (btn && bar && 'IntersectionObserver' in window) {
+      buyWatch = new IntersectionObserver(function (entries) {
+        bar.hidden = entries[0].isIntersecting;
+      });
+      buyWatch.observe(btn);
+    }
   }
 
   /* ---------- checkout ---------- */
+  function stepsHtml(at) {
+    return '<ol class="steps"><li' + (at === 1 ? ' aria-current="step"' : '') + '>التوصيل</li><li' + (at === 2 ? ' aria-current="step"' : '') + '>الدفع</li></ol>';
+  }
+  function summaryHtml() {
+    return '<aside class="summary" aria-label="ملخص الطلب"><h2>طلبك</h2><div class="lines">' + linesHtml(false) + '</div>' + sumsHtml() +
+      '<p class="summary__note">استرجاع أو استبدال خلال ٣٠ يوم من الاستلام.</p></aside>';
+  }
   function checkoutHtml() {
     if (!cart.length) {
-      return '<section class="co"><h1>إتمام الطلب</h1><div class="empty"><div id="emptyNotice" class="notice" role="status" hidden></div><p>السلة فاضية. اختاري طقمك أول.</p><a class="btn" href="#/">تسوّقي الأطقم</a></div></section>';
+      return '<section class="co co--result"><h1>إتمام الطلب</h1><div class="empty"><div id="emptyNotice" class="notice" role="status" hidden></div><p>سلتك فاضية. اختاري طقمك أول.</p><a class="btn" href="#/shop">تسوّقي الأطقم</a></div></section>';
     }
     if (paymentsOn && orderOpen()) return payHtml();
     var t = totals();
-    return '<section class="co"><h1>إتمام الطلب</h1>' +
+    return '<section class="co"><div class="co__head"><h1>إتمام الطلب</h1>' + stepsHtml(1) + '</div>' +
       '<form class="form" id="coForm" novalidate>' +
       '<h2>بيانات التوصيل</h2>' +
       field('name', 'الاسم الكامل', 'autocomplete="name" required') +
@@ -462,16 +322,16 @@
       field('address', 'العنوان (الشارع ورقم المبنى)', 'autocomplete="street-address" required') +
       '<h2>الشحن</h2>' +
       '<div class="ship"><strong>' + J.SHIPPING.carrier + '</strong><span>مجاني للطلبات من ' + sar(J.SHIPPING.freeFrom) + '</span><b>' + (t.ship ? sar(t.ship) : 'مجاني') + '</b></div>' +
-      '<button class="btn btn--wide" type="submit">ادفعي ' + sar(t.total) + '</button>' +
+      '<button class="btn btn--wide" type="submit">كمّلي للدفع، ' + sar(t.total) + '</button>' +
+      '<p class="form__note">الدفع في الخطوة الجاية ب' + PAY_METHODS + '.</p>' +
       '<div id="coNotice" hidden class="notice" role="status"></div>' +
-      '</form>' +
-      '<aside class="summary" aria-label="ملخص الطلب"><h2>طلبك</h2>' + linesHtml(false) + sumsHtml() + '</aside></section>';
+      '</form>' + summaryHtml() + '</section>';
   }
   function field(id, label, attrs) {
     return '<div class="field" data-field="' + id + '"><label for="f-' + id + '">' + label + '</label><input id="f-' + id + '" name="' + id + '" value="' + esc(customer[id]) + '" ' + attrs + '><p class="field__err" id="e-' + id + '"></p></div>';
   }
   function payHtml() {
-    return '<section class="co"><h1>الدفع</h1>' +
+    return '<section class="co"><div class="co__head"><h1>الدفع</h1>' + stepsHtml(2) + '</div>' +
       '<div class="pay">' +
       '<h2>طلب رقم ' + order.number + '</h2>' +
       '<p class="pay__to">التوصيل إلى: ' + esc(customer.name) + '، ' + esc(customer.city) + '، ' + esc(customer.district) + '، ' + esc(customer.address) + '. ' +
@@ -479,8 +339,7 @@
       '<p class="pay__hold">حجزنا لك القطع ٢٠ دقيقة لين تكملين الدفع.</p>' +
       '<div id="payForm"><div class="mysr-form"></div></div>' +
       '<div id="payNotice" class="notice" role="status" hidden></div>' +
-      '</div>' +
-      '<aside class="summary" aria-label="ملخص الطلب"><h2>طلبك</h2>' + linesHtml(false) + sumsHtml() + '</aside></section>';
+      '</div>' + summaryHtml() + '</section>';
   }
   var moyasarAssets = null;
   function loadMoyasar() {
@@ -570,9 +429,9 @@
     return (items || []).map(function (i) { return esc(i.name) + '، ' + esc(i.color); }).join(' / ');
   }
   function showResult(html, title) {
-    killHome();
     app.innerHTML = html;
     current = 'result';
+    document.body.dataset.view = 'result';
     document.title = title + ' | JAM';
     toTop();
   }
@@ -657,7 +516,7 @@
       paymentsOn = on;
       setPreviewBar();
       // Reloaded in the middle of paying: bring the payment step back.
-      if (turnedOn && current === 'checkout' && orderOpen() && !document.getElementById('payForm')) route();
+      if (turnedOn && current === 'checkout' && orderOpen() && !document.getElementById('payForm')) route(true);
       var changed = false;
       J.PRODUCTS.forEach(function (p) {
         if (!(p.sku in r.data.stock)) return;
@@ -668,7 +527,8 @@
       });
       var kept = cart.filter(function (sku) { var p = J.bySku(sku); return p && p.stock > 0; });
       if (kept.length !== cart.length) { cart = kept; saveCart(); updateCount(); changed = true; }
-      if (changed && current !== 'result' && !document.getElementById('payForm')) { current = ''; route(); }
+      // Stock moved since the page was built: draw the page again where the shopper is, without jumping to the top.
+      if (changed && current !== 'result' && !document.getElementById('payForm')) route(true);
     }).catch(function () { /* keep the stock that shipped with the page */ });
   }
   function validate(form) {
@@ -691,9 +551,12 @@
     return ok;
   }
 
-  /* ---------- returns policy ---------- */
+  /* ---------- delivery and returns ---------- */
   function returnsHtml() {
-    return '<section class="co co--result"><h1>الاسترجاع والاستبدال</h1><div class="result">' +
+    return '<section class="co co--result"><h1>التوصيل والاسترجاع</h1><div class="result">' +
+      '<h2>التوصيل</h2>' +
+      '<p>نوصّل داخل السعودية مع ' + J.SHIPPING.carrier + '. رسوم التوصيل ' + sar(J.SHIPPING.fee) + '، ومجاني للطلبات من ' + sar(J.SHIPPING.freeFrom) + '.</p>' +
+      '<h2>الاسترجاع والاستبدال</h2>' +
       '<p>تقدرين ترجّعين طلبك أو تبدّلينه خلال ٣٠ يوم من استلامه.</p>' +
       '<p>للترجيع أو التبديل كلمينا واتساب ومعك رقم الطلب، ونرتّب معك الباقي.</p>' +
       '<p>في الاسترجاع، المبلغ يرجع على نفس البطاقة اللي دفعتي فيها. مدة وصوله تعتمد على بنكك.</p>' +
@@ -702,7 +565,7 @@
 
   /* ---------- router ---------- */
   var current = '', introDone = false;
-  // A new page starts at its top at once, without the smooth scroll the rest of the site uses.
+  // A new page starts at its top at once.
   function toTop() { try { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); } catch (e) { window.scrollTo(0, 0); } }
   // The page on show, written like the address hash ("#/p/amalfi/pink"). On the live site it mirrors the address bar.
   // Inside someone else's frame (a preview) the address is left alone and the pages change in place.
@@ -715,81 +578,60 @@
     if (!framed) { try { if (location.hash !== path) location.hash = path; } catch (e) { /* the page still changes below */ } }
     navigate();
   }
-  function route() {
-    var h = path.replace(/^#\/?/, '');
-    var parts = h.split('/').filter(Boolean);
+  // stay: draw the same page again in place (stock changed, payments came on) without moving the shopper.
+  function route(stay) {
+    var parts = path.replace(/^#\/?/, '').split('/').filter(Boolean);
     var view = parts[0] || 'home';
-    var wasProduct = current === 'p';
-    stopHero();
-    Array.prototype.forEach.call(document.querySelectorAll('.top__nav a'), function (a) {
-      a.setAttribute('aria-current', (view === 'set' || view === 'p') && a.getAttribute('href') === '#/set/' + parts[1]);
-    });
-    document.body.dataset.view = view === 'set' ? 'home' : view;
+    var keepY = stay === true ? window.scrollY : null;
+    if (buyWatch) { buyWatch.disconnect(); buyWatch = null; }
 
     if (view === 'p') {
       var p = J.bySku(parts[1] + '-' + parts[2]);
-      if (!p) { go('#/'); return; }
-      killHome();
-      setTone(p.hex);
+      if (!p) { go('#/shop'); return; }
       app.innerHTML = productHtml(p);
-      initZoom();
+      initProduct();
       document.title = 'طقم ' + J.SETS[p.set].ar + ' ' + p.color + ' | JAM';
-      if (!wasProduct) toTop();
+    } else if (view === 'set' || view === 'shop') {
+      var k = view === 'set' && J.SETS[parts[1]] ? parts[1] : null;
+      app.innerHTML = shopHtml(k);
+      document.title = (k ? 'طقم ' + J.SETS[k].ar : 'كل الأطقم') + ' | JAM';
+      view = 'shop';
     } else if (view === 'returns') {
-      killHome();
       app.innerHTML = returnsHtml();
-      document.title = 'الاسترجاع والاستبدال | JAM';
-      toTop();
+      document.title = 'التوصيل والاسترجاع | JAM';
     } else if (view === 'checkout') {
-      killHome();
       app.innerHTML = checkoutHtml();
       document.title = 'إتمام الطلب | JAM';
-      toTop();
       if (document.getElementById('payForm')) mountPayment();
     } else {
-      if (current !== 'home') {
-        killHome();
-        app.classList.toggle('intro', !introDone); introDone = true;
-        app.innerHTML = homeHtml();
-        heroAt = 0;
-        setTone(J.bySku(J.HERO[0]).hex);
-        initHome();
-        document.title = 'JAM | أطقم نسائية متناسقة';
-      }
-      startHero();
-      if (view === 'set' && J.SETS[parts[1]]) {
-        var el = document.getElementById('set-' + parts[1]);
-        requestAnimationFrame(function () { el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' }); });
-      } else if (current !== 'home') {
-        toTop();
-      } else if (view === 'home' && window.scrollY > 40) {
-        window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
-      }
       view = 'home';
+      // the opening photos come in once, the first time the home page is shown
+      app.classList.toggle('intro', !introDone && !reduceMotion); introDone = true;
+      app.innerHTML = homeHtml();
+      initRails();
+      document.title = 'JAM | أطقم نسائية من قطعتين';
     }
+    Array.prototype.forEach.call(document.querySelectorAll('.top__nav a'), function (a) {
+      var to = a.getAttribute('href');
+      var on = to === '#/shop' ? path === '#/shop' : (parts[0] === 'set' || parts[0] === 'p') && to === '#/set/' + parts[1];
+      if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    document.body.dataset.view = view;
     current = view;
+    if (keepY === null) toTop(); else window.scrollTo(0, keepY);
   }
-  // Moving between pages: the photo the shopper tapped grows into the product photo where the browser can do it.
+  // Moving between pages: a short cross-fade where the browser can do it.
   function navigate() {
-    var next = (path.replace(/^#\/?/, '').split('/')[0]) || 'home';
-    var staysHome = current === 'home' && (next === 'home' || next === 'set');
-    if (!document.startViewTransition || reduceMotion || staysHome) { route(); return; }
+    if (!document.startViewTransition || reduceMotion) { route(); return; }
     try {
-      var vt = document.startViewTransition(route);
-      vt.ready.catch(function () { /* the page still changed, only the animation was skipped */ });
+      var vt = document.startViewTransition(function () { route(); });
+      vt.ready.catch(function () { /* the page still changed, only the fade was skipped */ });
       vt.finished.catch(function () {});
     } catch (e) { route(); }
   }
 
   /* ---------- events ---------- */
   document.addEventListener('click', function (e) {
-    // mark the tapped photo so it can grow into the product photo
-    var link = e.target.closest('a[href^="#/p/"]');
-    if (link && !document.getElementById('mainImg')) {
-      Array.prototype.forEach.call(document.querySelectorAll('[data-vt]'), function (n) { n.style.viewTransitionName = ''; n.removeAttribute('data-vt'); });
-      var im = link.querySelector('img.is-on') || link.querySelector('img');
-      if (im) { im.style.viewTransitionName = 'look'; im.setAttribute('data-vt', ''); }
-    }
     // links inside the shop change the page here, so they also work where the address bar is out of reach
     var nav = e.target.closest('a[href^="#/"]');
     if (nav && !e.defaultPrevented && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.button) {
@@ -797,24 +639,18 @@
       go(nav.getAttribute('href'));
       return;
     }
-    var t = e.target.closest('[data-hero],[data-add],[data-rm],[data-close],[data-edit],[data-reload],[data-flow-go],[data-flow-step],.thumb');
+    var t = e.target.closest('[data-add],[data-rm],[data-close],[data-edit],[data-reload]');
     if (!t) return;
     if (t.hasAttribute('data-reload')) { location.reload(); return; }
     // Back to the delivery form. Sending it again opens a fresh order and drops this hold.
     if (t.hasAttribute('data-edit')) { order = null; store('jam-order', null); route(); return; }
-    if (t.dataset.hero !== undefined) { showHero(+t.dataset.hero, true); return; }
-    if (t.dataset.flowGo) { var g = t.dataset.flowGo.split(':'); if (flows[g[0]]) centerFlow(flows[g[0]], +g[1]); return; }
-    if (t.dataset.flowStep) { var s = t.dataset.flowStep.split(':'); if (flows[s[0]]) centerFlow(flows[s[0]], flows[s[0]].focus + (+s[1])); return; }
-    if (t.dataset.add) { addToCart(t.dataset.add); t.textContent = 'في السلة، عرض السلة'; return; }
+    if (t.dataset.add) {
+      addToCart(t.dataset.add);
+      Array.prototype.forEach.call(document.querySelectorAll('[data-add="' + t.dataset.add + '"]'), function (b) { b.textContent = 'في السلة، عرض السلة'; });
+      return;
+    }
     if (t.dataset.rm) { removeFromCart(t.dataset.rm); return; }
     if (t.hasAttribute('data-close')) { closeCart(); return; }
-    if (t.classList.contains('thumb')) {
-      var main = document.getElementById('mainImg');
-      main.src = t.dataset.img;
-      main.parentNode.classList.toggle('is-flat', !!t.dataset.flat);
-      main.parentNode.classList.remove('is-zoom');
-      Array.prototype.forEach.call(document.querySelectorAll('.thumb'), function (b) { b.setAttribute('aria-pressed', b === t); });
-    }
   });
   document.addEventListener('submit', function (e) {
     if (e.target.id !== 'coForm') return;
@@ -823,7 +659,7 @@
     if (paymentsOn) { submitOrder(e.target); return; }
     var n = document.getElementById('coNotice');
     n.hidden = false;
-    n.textContent = 'بياناتك صحيحة. الدفع الإلكتروني يتفعّل عند إطلاق الموقع، وهذي نسخة معاينة ما تسجّل أي طلب.';
+    n.textContent = 'الدفع الإلكتروني غير متاح الحين، وما تسجّل أي طلب. جربي بعد شوي أو كلمينا واتساب.';
     n.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
   });
   document.getElementById('cartBtn').addEventListener('click', openCart);
@@ -837,11 +673,6 @@
     if (!document.getElementById('cart').hidden) closeCart();
     navigate();
   });
-  // the header gets a solid back once the page moves under it
-  var topBar = document.getElementById('top');
-  function onScroll() { topBar.classList.toggle('is-stuck', window.scrollY > 12); }
-  window.addEventListener('scroll', onScroll, { passive: true });
-  onScroll();
 
   updateCount();
   // Coming back from the bank page: Moyasar adds ?id=<payment> to the address.

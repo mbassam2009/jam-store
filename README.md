@@ -4,19 +4,20 @@ Storefront for JAM (women's matching sets), live at https://sa-jam.com. Static s
 
 ## Files
 
-- `index.html`: the page shell (header, footer, cart drawer). Every view is drawn into `<main id="app">`.
-- `css/style.css`: the whole look. The color of the look on show is the CSS variable `--tone`, and it lights the page.
-- `js/data.js`: products, prices, stock, shipping rules, and each city's place on the globe.
-- `js/land.js`: the land dots of the globe, built from Natural Earth 110m land (public domain).
-- `js/globe.js`: the globe on the home page. Drag it to spin; it settles on the nearest city.
-- `js/app.js`: pages (home, product, checkout, returns), cart, and the calls to the shop API.
-- `fonts/`: Kufam (headlines), Alexandria (text), Handjet (airport codes and numbers). All under the SIL Open Font License.
-- `img/`: product photos. `.github/workflows/photos.yml` copied the ones with long id names from the Salla store; run it again from the Actions tab if a Salla photo is added to `js/data.js`. The Versailles photos (`versailles-*.webp`, 900 by 1200) were added by hand.
+- `index.html`: the page shell (top line, header, footer, cart drawer). Every view is drawn into `<main id="app">`.
+- `css/style.css`: the whole look. White page, black type, no rounded corners; the clothes are the only color. The tokens are at the top of the file.
+- `js/data.js`: products, prices, stock and shipping rules.
+- `js/app.js`: pages (home, shop, product, checkout, delivery and returns), cart, and the calls to the shop API.
+- `fonts/`: IBM Plex Sans Arabic (all Arabic text, thin for headings) and Bodoni Moda (the logo and the Latin set names). Both under the SIL Open Font License.
+- `img/`: product photos.
+  - `img/<id>.webp`: the photos copied from the Salla store by `.github/workflows/photos.yml` (street shots and flat lays). Run the workflow again from the Actions tab if a Salla photo is added to `js/data.js`.
+  - `img/studio/<id>.webp`: the same on-model shots cut out and set on a plain studio backdrop. The site shows these, not the street shots. A new Salla photo needs a studio version made the same way before it is listed.
+  - `img/versailles-*.webp` (900 by 1200): added by hand, already on a studio backdrop.
 - `supabase/`: the shop API (orders, stock, payment check). See `supabase/README.md`.
 
 ## Pages
 
-Addresses are hash routes: `#/` home, `#/set/amalfi` jumps to a set, `#/p/amalfi/pink` a product, `#/checkout`, `#/returns`.
+Addresses are hash routes: `#/` home, `#/shop` every set, `#/set/amalfi` one set, `#/p/amalfi/pink` a product, `#/checkout`, `#/returns` (delivery and returns).
 
 ## Changing things
 

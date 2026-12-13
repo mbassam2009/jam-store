@@ -3,25 +3,31 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>JAM | أطقم نسائية متناسقة</title>
+  <title>JAM | أطقم نسائية من قطعتين</title>
   <meta name="description" content="JAM: أطقم نسائية من قطعتين. عبايات مخمل مع فساتينها، وبلوزات مع بناطيل واسعة. فري سايز، والأطقم من ٣٧٩ ر.س.">
-  <meta name="theme-color" content="#070B1A">
-  <meta property="og:title" content="JAM | أطقم نسائية متناسقة">
-  <meta property="og:description" content="طقم واحد. ست مدن. عبايات مخمل مع فساتينها وأطقم بلوزة وبنطلون، من ٣٧٩ ر.س.">
-  <meta property="og:image" content="https://sa-jam.com/img/d3fa837a-0d42-458c-8e00-a65e74581eab.webp">
+  <meta name="theme-color" content="#ffffff">
+  <meta property="og:title" content="JAM | أطقم نسائية من قطعتين">
+  <meta property="og:description" content="عبايات مخمل مع فساتينها وأطقم بلوزة وبنطلون واسع. فري سايز، من ٣٧٩ ر.س.">
+  <meta property="og:image" content="https://sa-jam.com/img/versailles-mustard-set.webp">
   <meta property="og:type" content="website">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070B1A'/%3E%3Ccircle cx='32' cy='32' r='19' fill='none' stroke='%23F3F6FF' stroke-width='3'/%3E%3Ccircle cx='40' cy='25' r='5' fill='%23E9A58F'/%3E%3C/svg%3E">
-  <link rel="preload" href="fonts/kufam-arabic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="fonts/alexandria-arabic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=14">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23000'/%3E%3Ctext x='32' y='46' text-anchor='middle' font-family='Didot,Bodoni MT,Georgia,serif' font-size='40' fill='%23fff'%3EJ%3C/text%3E%3C/svg%3E">
+  <link rel="preload" href="fonts/plex-arabic-300.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/plex-arabic-200.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/style.css?v=20">
 </head>
 <body>
   <a class="skip" href="#app">تخطّي إلى المحتوى</a>
 
-  <p class="preview-bar" id="previewBar">نسخة معاينة. الدفع غير مفعّل بعد.</p>
+  <p class="preview-bar" id="previewBar" hidden>نسخة معاينة. الدفع غير مفعّل بعد.</p>
+
+  <p class="promise">
+    <span>توصيل مجاني من ٧٠٠ ر.س</span>
+    <a href="#/returns">استرجاع خلال ٣٠ يوم</a>
+  </p>
 
   <header class="top" id="top">
     <nav class="top__nav" aria-label="الأطقم">
+      <a href="#/shop">كل الأطقم</a>
       <a href="#/set/versailles">فرساي</a>
       <a href="#/set/amalfi">أمالفي</a>
       <a href="#/set/capri">كابري</a>
@@ -32,7 +38,7 @@
       <span class="logo-word">JAM</span><span class="logo-sub">PARIS</span>
     </a>
     <button class="top__cart" id="cartBtn" type="button" aria-haspopup="dialog" aria-controls="cart">
-      <span>السلة</span><span class="top__count" id="cartCount" aria-live="polite">٠</span>
+      <span>السلة</span> <span class="top__count" id="cartCount" aria-live="polite">(٠)</span>
     </button>
   </header>
 
@@ -41,16 +47,27 @@
   <footer class="foot">
     <div class="foot__in">
       <div class="foot__brand">
-        <span class="foot__logo" aria-hidden="true">JAM</span>
-        <p>أطقم نسائية من قطعتين.</p>
+        <span class="logo-word" aria-hidden="true">JAM</span>
+        <p>أطقم نسائية من قطعتين. فري سايز.</p>
       </div>
-      <dl class="foot__facts">
-        <div><dt>التوصيل</dt><dd>أرامكس ٢٩ ر.س، ومجاني للطلبات من ٧٠٠ ر.س</dd></div>
-        <div><dt>المقاس</dt><dd>فري سايز لكل الأطقم</dd></div>
-        <div><dt>واتساب</dt><dd><a href="https://wa.me/966504227762" dir="ltr">+966 50 422 7762</a></dd></div>
-        <div><dt>الاسترجاع</dt><dd><a href="#/returns">استرجاع أو استبدال خلال ٣٠ يوم</a></dd></div>
-        <div><dt>وثيقة العمل الحر</dt><dd dir="ltr">FL-805880192</dd></div>
-      </dl>
+      <nav class="foot__col" aria-label="الأطقم">
+        <h2>الأطقم</h2>
+        <a href="#/set/versailles">فرساي</a>
+        <a href="#/set/amalfi">أمالفي</a>
+        <a href="#/set/capri">كابري</a>
+        <a href="#/set/suzhou">سوجو</a>
+        <a href="#/set/riviera">ريفييرا</a>
+      </nav>
+      <div class="foot__col">
+        <h2>المساعدة</h2>
+        <a href="#/returns">التوصيل والاسترجاع</a>
+        <a href="https://wa.me/966504227762" target="_blank" rel="noopener">واتساب <span dir="ltr">+966 50 422 7762</span></a>
+      </div>
+      <div class="foot__col">
+        <h2>الدفع</h2>
+        <p>مدى، فيزا، ماستركارد و <span class="nw" dir="ltr">Apple Pay</span>. الدفع عبر ميسّر.</p>
+        <p>وثيقة العمل الحر <span dir="ltr">FL-805880192</span></p>
+      </div>
     </div>
   </footer>
 
@@ -63,11 +80,7 @@
     <div class="cart__body" id="cartBody"></div>
   </aside>
 
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-  <script src="js/data.js?v=14"></script>
-  <script src="js/land.js?v=14"></script>
-  <script src="js/globe.js?v=14"></script>
-  <script src="js/app.js?v=14"></script>
+  <script src="js/data.js?v=20"></script>
+  <script src="js/app.js?v=20"></script>
 </body>
 </html>
