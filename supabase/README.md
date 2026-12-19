@@ -5,6 +5,8 @@ Orders, stock and payment checks for https://sa-jam.com. Runs on Supabase.
 - `migrations/001_shop.sql`: tables and the order logic (hold stock for 20 minutes, release unpaid holds, close paid orders).
 - `migrations/002_seed_products.sql`: starting stock.
 - `migrations/003_versailles_prices_shipping.sql`: the Versailles sets, sets at 379 SAR, free shipping from 700 SAR.
+- `migrations/004_test_product.sql`, `005_remove_test_product.sql`: the 1 SAR item used for the first live payment, added and taken out again.
+- `migrations/006_velvet_abayas.sql`: the Versailles sets come out, the eleven velvet abayas go in at 599 SAR.
 - `functions/shop/index.ts`: the API the site talks to. Deploy with JWT verification off, because shoppers and Moyasar's webhook call it without a Supabase login.
 
 ## Secrets to set on the function

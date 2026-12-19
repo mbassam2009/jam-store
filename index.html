@@ -1,45 +1,46 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>JAM | أطقم نسائية من قطعتين</title>
-  <meta name="description" content="JAM: أطقم نسائية من قطعتين. عبايات مخمل مع فساتينها، وبلوزات مع بناطيل واسعة. فري سايز، والأطقم من ٣٧٩ ر.س.">
+  <title>JAM | Velvet abayas and two-piece sets</title>
+  <meta name="description" content="JAM: new velvet abayas at 599 SAR and two-piece sets at 379 SAR. Free size. Delivery across Saudi Arabia, returns within 30 days.">
   <meta name="theme-color" content="#ffffff">
-  <meta property="og:title" content="JAM | أطقم نسائية من قطعتين">
-  <meta property="og:description" content="عبايات مخمل مع فساتينها وأطقم بلوزة وبنطلون واسع. فري سايز، من ٣٧٩ ر.س.">
-  <meta property="og:image" content="https://sa-jam.com/img/versailles-mustard-set.webp">
+  <meta property="og:title" content="JAM | Velvet abayas and two-piece sets">
+  <meta property="og:description" content="New velvet abayas and two-piece sets. Free size. Delivery across Saudi Arabia.">
+  <meta property="og:image" content="https://sa-jam.com/img/velvet/marigold-model.webp">
   <meta property="og:type" content="website">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23000'/%3E%3Ctext x='32' y='46' text-anchor='middle' font-family='Didot,Bodoni MT,Georgia,serif' font-size='40' fill='%23fff'%3EJ%3C/text%3E%3C/svg%3E">
-  <link rel="preload" href="fonts/plex-arabic-300.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="fonts/plex-arabic-200.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=20">
+  <link rel="preload" href="fonts/plex-latin-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/bodoni-moda-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/style.css?v=30">
+  <script src="js/lang.js?v=30"></script>
 </head>
 <body>
-  <a class="skip" href="#app">تخطّي إلى المحتوى</a>
+  <a class="skip" href="#app">Skip to content</a>
 
-  <p class="preview-bar" id="previewBar" hidden>نسخة معاينة. الدفع غير مفعّل بعد.</p>
+  <p class="preview-bar" id="previewBar" hidden></p>
 
-  <p class="promise">
-    <span>توصيل مجاني من ٧٠٠ ر.س</span>
-    <a href="#/returns">استرجاع خلال ٣٠ يوم</a>
+  <p class="promise" id="promise">
+    <span>Free delivery from 700 SAR</span>
+    <a href="#/returns">Returns within 30 days</a>
   </p>
 
   <header class="top" id="top">
-    <nav class="top__nav" aria-label="الأطقم">
-      <a href="#/shop">كل الأطقم</a>
-      <a href="#/set/versailles">فرساي</a>
-      <a href="#/set/amalfi">أمالفي</a>
-      <a href="#/set/capri">كابري</a>
-      <a href="#/set/suzhou">سوجو</a>
-      <a href="#/set/riviera">ريفييرا</a>
+    <nav class="top__nav" id="nav" aria-label="Shop">
+      <a href="#/abayas">Abayas <span class="new">New</span></a>
+      <a href="#/sets">Two-piece sets</a>
+      <a href="#/shop">Shop all</a>
     </nav>
-    <a class="top__logo" href="#/" aria-label="JAM الصفحة الرئيسية">
+    <a class="top__logo" href="#/" aria-label="JAM">
       <span class="logo-word">JAM</span><span class="logo-sub">PARIS</span>
     </a>
-    <button class="top__cart" id="cartBtn" type="button" aria-haspopup="dialog" aria-controls="cart">
-      <span>السلة</span> <span class="top__count" id="cartCount" aria-live="polite">(٠)</span>
-    </button>
+    <div class="top__tools">
+      <button class="top__lang" id="langBtn" type="button" lang="ar" aria-label="عرض الموقع بالعربية">العربية</button>
+      <button class="top__cart" id="cartBtn" type="button" aria-haspopup="dialog" aria-controls="cart">
+        <span id="cartLabel">Bag</span> <span class="top__count" id="cartCount" aria-live="polite">(0)</span>
+      </button>
+    </div>
   </header>
 
   <main id="app" tabindex="-1"></main>
@@ -48,39 +49,24 @@
     <div class="foot__in">
       <div class="foot__brand">
         <span class="logo-word" aria-hidden="true">JAM</span>
-        <p>أطقم نسائية من قطعتين. فري سايز.</p>
+        <p id="footLine">Velvet abayas and two-piece sets. Free size.</p>
       </div>
-      <nav class="foot__col" aria-label="الأطقم">
-        <h2>الأطقم</h2>
-        <a href="#/set/versailles">فرساي</a>
-        <a href="#/set/amalfi">أمالفي</a>
-        <a href="#/set/capri">كابري</a>
-        <a href="#/set/suzhou">سوجو</a>
-        <a href="#/set/riviera">ريفييرا</a>
-      </nav>
-      <div class="foot__col">
-        <h2>المساعدة</h2>
-        <a href="#/returns">التوصيل والاسترجاع</a>
-        <a href="https://wa.me/966504227762" target="_blank" rel="noopener">واتساب <span dir="ltr">+966 50 422 7762</span></a>
-      </div>
-      <div class="foot__col">
-        <h2>الدفع</h2>
-        <p>مدى، فيزا، ماستركارد و <span class="nw" dir="ltr">Apple Pay</span>. الدفع عبر ميسّر.</p>
-        <p>وثيقة العمل الحر <span dir="ltr">FL-805880192</span></p>
-      </div>
+      <nav class="foot__col" id="footShop" aria-label="Shop"></nav>
+      <div class="foot__col" id="footHelp"></div>
+      <div class="foot__col" id="footPay"></div>
     </div>
   </footer>
 
   <div class="scrim" id="scrim" hidden></div>
   <aside class="cart" id="cart" role="dialog" aria-modal="true" aria-labelledby="cartTitle" hidden>
     <header class="cart__head">
-      <h2 id="cartTitle">السلة</h2>
-      <button class="cart__close" id="cartClose" type="button">إغلاق</button>
+      <h2 id="cartTitle">Bag</h2>
+      <button class="cart__close" id="cartClose" type="button">Close</button>
     </header>
     <div class="cart__body" id="cartBody"></div>
   </aside>
 
-  <script src="js/data.js?v=20"></script>
-  <script src="js/app.js?v=20"></script>
+  <script src="js/data.js?v=30"></script>
+  <script src="js/app.js?v=30"></script>
 </body>
 </html>

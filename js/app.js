@@ -2,26 +2,213 @@
   'use strict';
   var J = window.JAM;
   var app = document.getElementById('app');
-  var nf = new Intl.NumberFormat('ar-SA');
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-
-  function sar(n) { return nf.format(n) + ' ر.س'; }
-  // The price, with the crossed-out price after it.
-  function priceHtml(p) { return '<span class="price"><b>' + sar(J.price(p)) + '</b> <s>' + sar(J.compareAt(p)) + '</s></span>'; }
-  // The line beside the price: the set's own offer, or what the shopper saves.
-  function saveText(p) { return J.SETS[p.set].offer || 'وفّري ' + sar(J.compareAt(p) - J.price(p)); }
-  function setName(p) { return 'طقم ' + J.SETS[p.set].ar; }
-  function alt(p) { return setName(p) + ' ' + p.color; }
-  function href(p) { return '#/p/' + p.set + '/' + p.key; }
-  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   var WHATSAPP = 'https://wa.me/966504227762';
-  var PAY_METHODS = 'مدى، فيزا، ماستركارد و <span class="nw" dir="ltr">Apple Pay</span>';
+
+  /* ---------- language ---------- */
+  // English is the default. Arabic is the same pages, translated and laid out right to left.
+  var lang = window.JAM_LANG === 'ar' ? 'ar' : 'en';
+  // ?lang= has done its job (js/lang.js saved the choice). Take it off the address so a later switch is not undone by a reload.
+  try {
+    var here = new URL(location.href);
+    if (here.searchParams.has('lang')) { here.searchParams.delete('lang'); history.replaceState(null, '', here.pathname + here.search + here.hash); }
+  } catch (e) { /* the address stays as it was */ }
+  var T = {
+    en: {
+      title: 'JAM | Velvet abayas and two-piece sets',
+      other: 'العربية', otherLabel: 'عرض الموقع بالعربية',
+      skip: 'Skip to content',
+      previewOff: 'Preview copy. Payment is not switched on.',
+      previewTest: 'Test mode. Test cards only, and nothing is charged.',
+      promiseShip: 'Free delivery from {n}', promiseReturns: 'Returns within 30 days',
+      navLabel: 'Shop', navAbayas: 'Abayas', navSets: 'Two-piece sets', navAll: 'Shop all',
+      isNew: 'New', soldOut: 'Sold out',
+      bag: 'Bag', close: 'Close', home: 'Home',
+      cur: '{n} SAR', save: 'Save {n}', free: 'Free', freeSize: 'Free size',
+      payMethods: 'mada, Visa, Mastercard and <span class="nw">Apple Pay</span>',
+      bagEmpty: 'Your bag is empty.', shopNow: 'Shop now',
+      subtotal: 'Subtotal', delivery: 'Delivery ({c})', total: 'Total', remove: 'Remove',
+      meterDone: 'Your order ships free.', meterLeft: '{n} away from free delivery.',
+      checkout: 'Checkout', bagNote: 'Return or exchange within 30 days. Pay by {m}.',
+      heroEyebrow: 'New collection', heroLine: '{n} new designs in velvet. Free size. {p} each.', heroCta: 'Shop the abayas',
+      newIn: 'New in', viewAbayas: 'View all {n} abayas',
+      setsTitle: 'Two-piece sets', setsLine: 'A shirt or blouse with matching wide-leg pants, in four cuts. {p} a set.',
+      setName: '{s} set', colors: '{n} colors', viewColors: 'View the colors',
+      svcShipH: 'Delivery', svcShip: '{c}, {fee}. Free on orders from {free}.',
+      svcReturnsH: 'Returns', svcReturns: '<a href="#/returns">Return or exchange within 30 days</a> of delivery.',
+      svcSizeH: 'Size', svcSize: 'Every piece is free size.',
+      svcAskH: 'Questions?', svcAsk: '<a href="{w}" target="_blank" rel="noopener">Message us on WhatsApp</a> before you order.',
+      shopTitle: 'Shop all', shopLine: 'Velvet abayas and two-piece sets. Free size.',
+      color: 'Color', size: 'Size', add: 'Add to bag', inBag: 'In your bag. View bag',
+      outColor: 'This color is sold out', outColorHint: 'Pick another color of the same set.',
+      outAbayaHint: 'Have a look at the other abayas.',
+      assurePieces: 'The price covers both pieces: {p}.',
+      assureShip: '{c} delivery is {fee}, and free on orders from {free}.',
+      assureReturns: '<a href="#/returns">Return or exchange within 30 days</a>.',
+      factsSet: 'Set details', factsAbaya: 'Details',
+      fPieces: 'Pieces', fPiece: 'Piece', fDesign: 'Design', fStyle: 'Style no.', fColor: 'Color', fSize: 'Size', oneSize: 'Free size, one size',
+      factsSize: 'Size and measurements',
+      factsSizeText: 'This piece is free size. For measurements before you order, <a href="{w}" target="_blank" rel="noopener">message us on WhatsApp</a>.',
+      factsShip: 'Delivery and returns',
+      factsShipText: 'Delivery with {c} is {fee}, and free on orders from {free}. You can return or exchange your order within 30 days of receiving it. <a href="#/returns">Details</a>',
+      factsPay: 'Payment', more: 'You may also like',
+      shotWorn: 'worn', shotFront: 'on the hanger', shotBack: 'the back', shotFlat: 'both pieces laid flat',
+      stepShip: 'Delivery', stepPay: 'Payment', yourOrder: 'Your order', summaryNote: 'Return or exchange within 30 days of delivery.',
+      coEmpty: 'Your bag is empty. Pick something first.',
+      formH: 'Delivery details', fName: 'Full name', fPhone: 'Mobile number', fCity: 'City', fDistrict: 'District', fAddress: 'Address (street and building number)',
+      shipH: 'Delivery', shipFree: 'Free on orders from {free}', toPay: 'Continue to payment, {n}', formNote: 'You pay in the next step by {m}.',
+      payTitle: 'Payment', orderNo: 'Order {n}', payTo: 'Delivering to:', edit: 'Edit details',
+      payHold: 'Your pieces are held for 20 minutes while you pay.', payLoading: 'Loading the payment form…',
+      payFormFail: 'We could not open the payment form. Check your connection and refresh the page.',
+      payDesc: 'JAM order {n}',
+      checkingH: 'Checking your payment', checking: 'One moment. Please keep this page open.',
+      paidH: 'Order placed', paidNo: 'Your order number is <strong>{n}</strong>. Keep it.', paidSum: 'Paid: {n}.',
+      paidNext: 'We will prepare your order and ship it with {c}. Any question, message us on WhatsApp with your order number.',
+      oversoldH: 'The piece sold before your payment arrived',
+      oversold1: 'Your payment came in after the hold ran out, and another customer had taken the piece.',
+      oversold2: 'We will refund you in full ({n}). Your order number is <strong>{o}</strong>.',
+      failedH: 'The payment did not go through', failedBank: 'The bank replied: {m}.', failedPlain: 'The bank declined the payment.',
+      failedOpen: 'Nothing was charged. Your pieces are still held, so you can try another card.',
+      failedClosed: 'Nothing was charged. The hold has ended, so go back to your bag and order again.',
+      tryAgain: 'Try again',
+      unsureH: 'We could not confirm the payment',
+      unsure: 'Please do not pay again. Message us on WhatsApp and we will check it for you.',
+      unsureNo: 'Please do not pay again. Message us on WhatsApp with your order number <strong>{n}</strong> and we will check it for you.',
+      offline1: 'The connection dropped. Please do not pay again.', offline2: 'Refresh the page. If it happens again, message us on WhatsApp.',
+      refresh: 'Refresh the page', backToShop: 'Back to the shop', whatsapp: 'Message us on WhatsApp',
+      wait: 'One moment…',
+      errSold: 'Just sold: {names}. We took it out of your bag.',
+      errMany: 'You have more than one open order. Finish paying for one of them, or try again in 20 minutes.',
+      errOrder: 'We could not open the order. Check your details and try again.', errOffline: 'The connection dropped. Try again.',
+      payOff: 'Online payment is not available right now, and no order was placed. Try again shortly or message us on WhatsApp.',
+      vName: 'Enter your full name.', vPhone: 'The mobile number starts with 05 and has 10 digits.', vCity: 'Enter the city.',
+      vDistrict: 'Enter the district.', vAddress: 'Enter the street and building number.',
+      returnsTitle: 'Delivery and returns', retShipH: 'Delivery',
+      retShip: 'We deliver within Saudi Arabia with {c}. Delivery is {fee}, and free on orders from {free}.',
+      retH: 'Returns and exchanges', ret1: 'You can return or exchange your order within 30 days of receiving it.',
+      ret2: 'To return or exchange, message us on WhatsApp with your order number and we will arrange the rest.',
+      ret3: 'For a return, the money goes back to the card you paid with. How long it takes depends on your bank.',
+      footLine: 'Velvet abayas and two-piece sets. Free size.', footShop: 'Shop', footHelp: 'Help', footPay: 'Payment',
+      footWhatsapp: 'WhatsApp', footPayLine: '{m}. Payments by Moyasar.', footDoc: 'Freelance document'
+    },
+    ar: {
+      title: 'JAM | عبايات مخمل وأطقم من قطعتين',
+      other: 'English', otherLabel: 'View the site in English',
+      skip: 'تخطّي إلى المحتوى',
+      previewOff: 'نسخة معاينة. الدفع غير مفعّل بعد.',
+      previewTest: 'وضع تجريبي. الدفع ببطاقات اختبار فقط، وما ينخصم أي مبلغ.',
+      promiseShip: 'توصيل مجاني من {n}', promiseReturns: 'استرجاع خلال ٣٠ يوم',
+      navLabel: 'التسوّق', navAbayas: 'العبايات', navSets: 'الأطقم', navAll: 'كل المنتجات',
+      isNew: 'جديد', soldOut: 'نفد',
+      bag: 'السلة', close: 'إغلاق', home: 'الرئيسية',
+      cur: '{n} ر.س', save: 'وفّري {n}', free: 'مجاني', freeSize: 'فري سايز',
+      payMethods: 'مدى، فيزا، ماستركارد و <span class="nw" dir="ltr">Apple Pay</span>',
+      bagEmpty: 'سلتك فاضية.', shopNow: 'تسوّقي الآن',
+      subtotal: 'المجموع', delivery: 'الشحن ({c})', total: 'الإجمالي', remove: 'حذف',
+      meterDone: 'التوصيل مجاني لطلبك.', meterLeft: 'باقي {n} والتوصيل مجاني.',
+      checkout: 'إتمام الطلب', bagNote: 'استرجاع أو استبدال خلال ٣٠ يوم. الدفع ب{m}.',
+      heroEyebrow: 'تشكيلة جديدة', heroLine: '{n} تصميم جديد من المخمل. فري سايز. {p} للعباية.', heroCta: 'تسوّقي العبايات',
+      newIn: 'وصل حديثاً', viewAbayas: 'كل العبايات ({n})',
+      setsTitle: 'أطقم من قطعتين', setsLine: 'قميص أو بلوزة مع بنطلون واسع بنفس القماش واللون، بأربع قصّات. {p} للطقم.',
+      setName: 'طقم {s}', colors: '{n} ألوان', viewColors: 'شوفي الألوان',
+      svcShipH: 'التوصيل', svcShip: '{c} {fee}، ومجاني للطلبات من {free}.',
+      svcReturnsH: 'الاسترجاع', svcReturns: '<a href="#/returns">استرجاع أو استبدال خلال ٣٠ يوم</a> من الاستلام.',
+      svcSizeH: 'المقاس', svcSize: 'كل القطع فري سايز.',
+      svcAskH: 'عندك سؤال؟', svcAsk: '<a href="{w}" target="_blank" rel="noopener">كلمينا واتساب</a> قبل الطلب.',
+      shopTitle: 'كل المنتجات', shopLine: 'عبايات مخمل وأطقم من قطعتين. فري سايز.',
+      color: 'اللون', size: 'المقاس', add: 'أضيفي للسلة', inBag: 'في السلة، عرض السلة',
+      outColor: 'نفد هذا اللون', outColorHint: 'اختاري لون ثاني من نفس الطقم.',
+      outAbayaHint: 'شوفي باقي العبايات.',
+      assurePieces: 'السعر يشمل القطعتين: {p}.',
+      assureShip: 'توصيل {c} {fee}، ومجاني للطلبات من {free}.',
+      assureReturns: '<a href="#/returns">استرجاع أو استبدال خلال ٣٠ يوم</a>.',
+      factsSet: 'تفاصيل الطقم', factsAbaya: 'التفاصيل',
+      fPieces: 'القطع', fPiece: 'القطعة', fDesign: 'التصميم', fStyle: 'رقم الموديل', fColor: 'اللون', fSize: 'المقاس', oneSize: 'فري سايز، مقاس واحد',
+      factsSize: 'المقاس والقياسات',
+      factsSizeText: 'القطعة فري سايز. لو تبين القياسات قبل الطلب، <a href="{w}" target="_blank" rel="noopener">كلمينا واتساب</a>.',
+      factsShip: 'التوصيل والاسترجاع',
+      factsShipText: 'التوصيل مع {c} بـ {fee}، ومجاني للطلبات من {free}. تقدرين ترجّعين طلبك أو تبدّلينه خلال ٣٠ يوم من استلامه. <a href="#/returns">التفاصيل</a>',
+      factsPay: 'الدفع', more: 'ممكن يعجبك',
+      shotWorn: 'صورة اللبس', shotFront: 'على العلّاقة', shotBack: 'من الخلف', shotFlat: 'القطعتين',
+      stepShip: 'التوصيل', stepPay: 'الدفع', yourOrder: 'طلبك', summaryNote: 'استرجاع أو استبدال خلال ٣٠ يوم من الاستلام.',
+      coEmpty: 'سلتك فاضية. اختاري قطعتك أول.',
+      formH: 'بيانات التوصيل', fName: 'الاسم الكامل', fPhone: 'رقم الجوال', fCity: 'المدينة', fDistrict: 'الحي', fAddress: 'العنوان (الشارع ورقم المبنى)',
+      shipH: 'الشحن', shipFree: 'مجاني للطلبات من {free}', toPay: 'كمّلي للدفع، {n}', formNote: 'الدفع في الخطوة الجاية ب{m}.',
+      payTitle: 'الدفع', orderNo: 'طلب رقم {n}', payTo: 'التوصيل إلى:', edit: 'تعديل البيانات',
+      payHold: 'حجزنا لك القطع ٢٠ دقيقة لين تكملين الدفع.', payLoading: 'نجهّز نموذج الدفع…',
+      payFormFail: 'ما قدرنا نفتح نموذج الدفع. تأكدي من الاتصال وحدّثي الصفحة.',
+      payDesc: 'طلب JAM رقم {n}',
+      checkingH: 'نتأكد من الدفع', checking: 'لحظة، لا تقفلين الصفحة.',
+      paidH: 'تم الطلب', paidNo: 'رقم طلبك <strong>{n}</strong>. احتفظي فيه.', paidSum: 'المدفوع: {n}.',
+      paidNext: 'نجهّز طلبك ونشحنه مع {c}. أي سؤال، كلمينا واتساب ومعك رقم الطلب.',
+      oversoldH: 'القطعة انباعت قبل وصول دفعتك',
+      oversold1: 'دفعتك وصلت بعد ما انتهى وقت الحجز، والقطعة أخذتها عميلة ثانية.',
+      oversold2: 'بنرجّع لك المبلغ كامل ({n}). رقم طلبك <strong>{o}</strong>.',
+      failedH: 'ما تمت عملية الدفع', failedBank: 'رد البنك: {m}.', failedPlain: 'البنك ما قبل العملية.',
+      failedOpen: 'ما انخصم منك شي. القطع لسا محجوزة لك، جربي ببطاقة ثانية.',
+      failedClosed: 'ما انخصم منك شي. انتهى وقت الحجز، ارجعي للسلة واطلبي من جديد.',
+      tryAgain: 'جربي مرة ثانية',
+      unsureH: 'ما قدرنا نتأكد من الدفع',
+      unsure: 'لا تدفعين مرة ثانية. كلمينا واتساب ونتأكد لك.',
+      unsureNo: 'لا تدفعين مرة ثانية. كلمينا واتساب ومعك رقم الطلب <strong>{n}</strong> ونتأكد لك.',
+      offline1: 'الاتصال انقطع. لا تدفعين مرة ثانية.', offline2: 'حدّثي الصفحة، وإذا تكرر كلمينا واتساب.',
+      refresh: 'تحديث الصفحة', backToShop: 'رجوع للمتجر', whatsapp: 'كلمينا واتساب',
+      wait: 'لحظة…',
+      errSold: 'انباع قبل شوي: {names}. شلناه من سلتك.',
+      errMany: 'عندك أكثر من طلب مفتوح. كمّلي دفع واحد منها أو جربي بعد ٢٠ دقيقة.',
+      errOrder: 'ما قدرنا نفتح الطلب. راجعي البيانات وجربي مرة ثانية.', errOffline: 'الاتصال انقطع. جربي مرة ثانية.',
+      payOff: 'الدفع الإلكتروني غير متاح الحين، وما تسجّل أي طلب. جربي بعد شوي أو كلمينا واتساب.',
+      vName: 'اكتبي اسمك الكامل.', vPhone: 'رقم الجوال يبدأ بـ 05 ويتكوّن من 10 أرقام.', vCity: 'اكتبي المدينة.',
+      vDistrict: 'اكتبي الحي.', vAddress: 'اكتبي الشارع ورقم المبنى.',
+      returnsTitle: 'التوصيل والاسترجاع', retShipH: 'التوصيل',
+      retShip: 'نوصّل داخل السعودية مع {c}. رسوم التوصيل {fee}، ومجاني للطلبات من {free}.',
+      retH: 'الاسترجاع والاستبدال', ret1: 'تقدرين ترجّعين طلبك أو تبدّلينه خلال ٣٠ يوم من استلامه.',
+      ret2: 'للترجيع أو التبديل كلمينا واتساب ومعك رقم الطلب، ونرتّب معك الباقي.',
+      ret3: 'في الاسترجاع، المبلغ يرجع على نفس البطاقة اللي دفعتي فيها. مدة وصوله تعتمد على بنكك.',
+      footLine: 'عبايات مخمل وأطقم من قطعتين. فري سايز.', footShop: 'تسوّقي', footHelp: 'المساعدة', footPay: 'الدفع',
+      footWhatsapp: 'واتساب', footPayLine: '{m}. الدفع عبر ميسّر.', footDoc: 'وثيقة العمل الحر'
+    }
+  };
+  function t(key, vars) {
+    var s = T[lang][key];
+    if (s == null) s = T.en[key];
+    if (s == null) return key;
+    if (vars) Object.keys(vars).forEach(function (k) { s = s.split('{' + k + '}').join(vars[k]); });
+    return s;
+  }
+  // the text of a product or a group in the language on show
+  function L(o) { return o[lang] || o.en; }
+  var nf = new Intl.NumberFormat('en-US');
+  function setFormats() { nf = new Intl.NumberFormat(lang === 'ar' ? 'ar-SA' : 'en-US'); }
+  setFormats();
+  function num(n) { return nf.format(n); }
+  function sar(n) { return t('cur', { n: num(n) }); }
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function carrier() { return L(J.SHIPPING.carrier); }
+  function shipVars() { return { c: carrier(), fee: sar(J.SHIPPING.fee), free: sar(J.SHIPPING.freeFrom), w: WHATSAPP }; }
+
+  /* ---------- what a product is called ---------- */
+  function isSet(p) { return p.kind === 'set'; }
+  // The price. Two-piece sets carry a crossed-out price after it, new pieces do not.
+  function priceHtml(p) {
+    var was = J.compareAt(p);
+    return '<span class="price"><b>' + sar(J.price(p)) + '</b>' + (was ? ' <s>' + sar(was) + '</s>' : '') + '</span>';
+  }
+  function offerHtml(p) {
+    var was = J.compareAt(p);
+    return was ? '<span class="offer">' + t('save', { n: sar(was - J.price(p)) }) + '</span>' : '';
+  }
+  // "Amalfi set, Pink" or "Garnet Lace, Velvet abaya"
+  function fullName(p) { return L(p).name + (lang === 'ar' ? '، ' : ', ') + L(p).sub; }
+  function href(p) { return '#/p/' + p.set + '/' + p.key; }
+  function groupHref(k) { return J.SETS[k].kind === 'abaya' ? '#/abayas' : '#/set/' + k; }
+  function groupTitle(k) { var s = J.SETS[k]; return s.kind === 'abaya' ? L(s).name : t('setName', { s: L(s).name }); }
+  function newTag() { return '<span class="new">' + t('isNew') + '</span>'; }
 
   /* ---------- shop API (orders, stock, payment check) ---------- */
   var configured = !!J.API;
   var paymentsOn = false; // turns true once the shop API says it can verify payments
-  // Test keys: checkout is only for someone who opened the site with ?test=1 in this tab.
   // The shop API says which Moyasar key to use and whether it is live. In test mode checkout is only for ?test=1 visitors.
   var payKey = '';
   var testMode = true;
@@ -53,9 +240,9 @@
   // The bar at the very top: only shown while the shop cannot take real payments.
   function setPreviewBar() {
     var bar = document.getElementById('previewBar');
-    if (!paymentsOn) { bar.hidden = false; bar.textContent = 'نسخة معاينة. الدفع غير مفعّل بعد.'; return; }
+    if (!paymentsOn) { bar.hidden = false; bar.textContent = t('previewOff'); return; }
     bar.hidden = !testMode;
-    if (testMode) bar.textContent = 'وضع تجريبي. الدفع ببطاقات اختبار فقط، وما ينخصم أي مبلغ.';
+    if (testMode) bar.textContent = t('previewTest');
   }
 
   /* ---------- cart (kept in this browser only) ---------- */
@@ -69,45 +256,46 @@
   }
   function updateCount() {
     var el = document.getElementById('cartCount');
-    el.textContent = '(' + nf.format(cart.length) + ')';
+    el.textContent = '(' + num(cart.length) + ')';
     el.dataset.full = cart.length > 0;
   }
 
   function sumsHtml() {
-    var t = totals();
+    var tt = totals();
     return '<div class="sums">' +
-      '<div><span>المجموع</span><span>' + sar(t.sub) + '</span></div>' +
-      '<div><span>الشحن (' + J.SHIPPING.carrier + ')</span><span>' + (t.ship ? sar(t.ship) : 'مجاني') + '</span></div>' +
-      '<div class="sums__total"><span>الإجمالي</span><span>' + sar(t.total) + '</span></div></div>';
+      '<div><span>' + t('subtotal') + '</span><span>' + sar(tt.sub) + '</span></div>' +
+      '<div><span>' + t('delivery', { c: carrier() }) + '</span><span>' + (tt.ship ? sar(tt.ship) : t('free')) + '</span></div>' +
+      '<div class="sums__total"><span>' + t('total') + '</span><span>' + sar(tt.total) + '</span></div></div>';
   }
   function linesHtml(removable) {
     return cart.map(function (sku) {
       var p = J.bySku(sku);
-      return '<div class="line"><a class="line__img" href="' + href(p) + '"' + (removable ? ' data-close' : '') + '><img src="' + p.photo + '" alt="' + alt(p) + '" loading="lazy" width="675" height="900"></a>' +
-        '<div class="line__text"><div class="line__name">' + setName(p) + '</div><div class="line__color">' + p.color + '، فري سايز</div>' +
-        (removable ? '<button class="line__rm" type="button" data-rm="' + sku + '">حذف</button>' : '') + '</div>' +
+      return '<div class="line"><a class="line__img" href="' + href(p) + '"' + (removable ? ' data-close' : '') + '><img src="' + p.photo + '" alt="' + esc(fullName(p)) + '" loading="lazy"></a>' +
+        '<div class="line__text"><div class="line__name">' + L(p).name + '</div><div class="line__color">' + L(p).sub + (lang === 'ar' ? '، ' : ', ') + t('freeSize') + '</div>' +
+        (removable ? '<button class="line__rm" type="button" data-rm="' + sku + '">' + t('remove') + '</button>' : '') + '</div>' +
         '<div class="line__price">' + sar(J.price(p)) + '</div></div>';
     }).join('');
   }
   // How far the cart is from free shipping. The bar fills as the total grows.
   function meterHtml() {
-    var t = totals();
-    if (t.left <= 0) return '<div class="meter meter--done"><p>التوصيل مجاني لطلبك.</p><div class="meter__bar"><i style="width:100%"></i></div></div>';
-    var pct = Math.min(100, Math.round(t.sub / J.SHIPPING.freeFrom * 100));
-    return '<div class="meter"><p>باقي ' + sar(t.left) + ' والتوصيل مجاني.</p><div class="meter__bar"><i style="width:' + pct + '%"></i></div></div>';
+    var tt = totals();
+    if (tt.left <= 0) return '<div class="meter meter--done"><p>' + t('meterDone') + '</p><div class="meter__bar"><i style="width:100%"></i></div></div>';
+    var pct = Math.min(100, Math.round(tt.sub / J.SHIPPING.freeFrom * 100));
+    return '<div class="meter"><p>' + t('meterLeft', { n: sar(tt.left) }) + '</p><div class="meter__bar"><i style="width:' + pct + '%"></i></div></div>';
   }
   function renderCart() {
     var body = document.getElementById('cartBody');
     if (!cart.length) {
-      body.innerHTML = '<div class="empty"><p>سلتك فاضية.</p><a class="btn" href="#/shop" data-close>تسوّقي الأطقم</a></div>';
+      body.innerHTML = '<div class="empty"><p>' + t('bagEmpty') + '</p><a class="btn" href="#/shop" data-close>' + t('shopNow') + '</a></div>';
       return;
     }
     body.innerHTML = meterHtml() + '<div class="lines">' + linesHtml(true) + '</div>' + sumsHtml() +
-      '<a class="btn btn--wide" href="#/checkout" data-close>إتمام الطلب</a>' +
-      '<p class="cart__note">استرجاع أو استبدال خلال ٣٠ يوم. الدفع ب' + PAY_METHODS + '.</p>';
+      '<a class="btn btn--wide" href="#/checkout" data-close>' + t('checkout') + '</a>' +
+      '<p class="cart__note">' + t('bagNote', { m: t('payMethods') }) + '</p>';
   }
 
   var lastFocus = null;
+  function cartIsOpen() { return !document.getElementById('cart').hidden; }
   function openCart() {
     lastFocus = document.activeElement;
     renderCart();
@@ -133,143 +321,183 @@
   }
 
   /* ---------- shared pieces ---------- */
-  // One look in a grid: photo, name, color, price. With a mouse, pointing at it shows the two pieces laid flat.
+  // One product in a grid: photo, its two names, price. With a mouse, pointing at it shows the second photo.
   function cardHtml(p) {
-    return '<a class="card' + (p.stock ? '' : ' card--out') + '" href="' + href(p) + '">' +
-      '<span class="card__img"><img src="' + p.photo + '" alt="' + alt(p) + '" loading="lazy" width="675" height="900">' +
-      (finePointer && p.flat ? '<span class="card__flat"><img src="' + p.flat + '" alt="" loading="lazy" width="675" height="900"></span>' : '') +
-      (p.stock ? '' : '<span class="tag">نفد</span>') + '</span>' +
-      '<span class="card__meta"><span class="card__name">' + setName(p) + '</span><span class="card__color">' + p.color + '</span>' +
-      (p.stock ? priceHtml(p) : '<span class="price price--out">نفد هذا اللون</span>') + '</span></a>';
+    var second = finePointer && p.hover
+      ? '<span class="card__alt' + (isSet(p) ? ' card__alt--flat' : '') + '"><img src="' + p.hover + '" alt="" loading="lazy"></span>' : '';
+    var tag = !p.stock ? '<span class="tag">' + t('soldOut') + '</span>' : (p.isNew ? '<span class="tag tag--new">' + t('isNew') + '</span>' : '');
+    return '<a class="card card--' + p.kind + (p.stock ? '' : ' card--out') + '" href="' + href(p) + '">' +
+      '<span class="card__img"><img src="' + p.photo + '" alt="' + esc(fullName(p)) + '" loading="lazy">' + second + tag + '</span>' +
+      '<span class="card__meta"><span class="card__name">' + L(p).name + '</span><span class="card__sub">' + L(p).sub + '</span>' +
+      (p.stock ? priceHtml(p) : '<span class="price price--out">' + t('soldOut') + '</span>') + '</span></a>';
   }
-  function setHeadHtml(k, tag) {
-    var s = J.SETS[k], first = J.inSet(k)[0];
-    return '<' + tag + ' class="sethead__name">طقم ' + s.ar + ' <span class="latin" lang="en" dir="ltr">' + s.en + '</span></' + tag + '>' +
-      '<p class="sethead__line">' + s.line + '</p>' +
-      '<p class="sethead__price">' + priceHtml(first) + '<span class="offer">' + saveText(first) + '</span></p>';
+  function gridHtml(list, kind, extra) { return '<div class="grid grid--' + kind + (extra ? ' ' + extra : '') + '">' + list.map(cardHtml).join('') + '</div>'; }
+  // The links at the top of every listing page: where the shopper is, and where else she can go.
+  function chipsHtml(on) {
+    var items = [['#/shop', t('navAll')], ['#/abayas', t('navAbayas')]].concat(J.groups('set').map(function (k) { return ['#/set/' + k, L(J.SETS[k]).name]; }));
+    return '<nav class="chips" aria-label="' + t('navLabel') + '">' + items.map(function (i) {
+      return '<a href="' + i[0] + '"' + (i[0] === on ? ' aria-current="page"' : '') + '>' + i[1] + '</a>';
+    }).join('') + '</nav>';
+  }
+  function pageHead(title, line, isNew) {
+    return '<header class="pagehead">' + (isNew ? '<p class="eyebrow">' + t('isNew') + '</p>' : '') +
+      '<h1>' + title + '</h1>' + (line ? '<p>' + line + '</p>' : '') + '</header>';
   }
 
   /* ---------- home ---------- */
-  // The rail: every color of a set side by side as tall slices. The one under the pointer opens to the full photo.
-  function railHtml(k) {
-    var list = J.inSet(k);
-    return '<div class="rail" data-rail="' + k + '">' + list.map(function (p, i) {
-      return '<a class="slice' + (i === 0 ? ' is-open' : '') + (p.stock ? '' : ' slice--out') + '" href="' + href(p) + '" style="--c:' + p.hex + '">' +
-        '<span class="slice__img"><img src="' + p.photo + '" alt="' + alt(p) + '" loading="lazy" width="675" height="900"></span>' +
-        '<span class="slice__cap"><i class="dot" aria-hidden="true"></i><span class="slice__name">' + p.color + '</span>' +
-        '<span class="slice__price">' + (p.stock ? sar(J.price(p)) : 'نفد') + '</span></span></a>';
-    }).join('') + '</div>';
-  }
   function homeHtml() {
-    var lead = J.SET_ORDER[0], leadSet = J.SETS[lead], looks = J.inSet(lead), first = looks[0];
-    var hero = looks.map(function (p) {
-      return '<a class="hero__look' + (p.stock ? '' : ' hero__look--out') + '" href="' + href(p) + '">' +
-        '<img src="' + p.photo + '" alt="' + alt(p) + '" width="900" height="1200" fetchpriority="high">' +
-        '<span class="hero__color">' + p.color + (p.stock ? '' : '، نفد') + '</span></a>';
+    var velvet = J.SETS.velvet, abayas = J.inSet('velvet');
+    var live = abayas.filter(function (p) { return p.stock; });
+    var lead = (live.length >= 3 ? live : abayas).slice(0, 3);
+    var photos = lead.map(function (p, i) {
+      return '<a class="hero__photo" href="' + href(p) + '"><img src="' + p.photo + '" alt="' + esc(fullName(p)) + '"' + (i < 2 ? ' fetchpriority="high"' : '') + '>' +
+        '<span class="hero__cap">' + L(p).name + '</span></a>';
     }).join('');
-    var rails = J.SET_ORDER.slice(1).map(function (k) {
-      var n = J.inSet(k).length;
-      return '<section class="setrow" id="set-' + k + '">' +
-        '<div class="sethead">' + setHeadHtml(k, 'h2') +
-        '<a class="textlink" href="#/set/' + k + '">كل ألوان ' + J.SETS[k].ar + ' (' + nf.format(n) + ')</a></div>' +
-        railHtml(k) + '</section>';
+    var tiles = J.groups('set').map(function (k) {
+      var list = J.inSet(k), first = list[0], inStock = list.filter(function (p) { return p.stock; });
+      return '<a class="tile" href="#/set/' + k + '">' +
+        '<span class="tile__img"><img src="' + first.photo + '" alt="' + esc(groupTitle(k)) + '" loading="lazy"></span>' +
+        '<span class="tile__name">' + groupTitle(k) + '</span>' +
+        '<span class="tile__line">' + L(J.SETS[k]).line + '</span>' +
+        '<span class="tile__dots" aria-hidden="true">' + inStock.map(function (p) { return '<i class="dot" style="--c:' + p.hex + '"></i>'; }).join('') + '</span>' +
+        '<span class="tile__foot"><span>' + t('colors', { n: num(inStock.length) }) + '</span>' + priceHtml(first) + '</span></a>';
     }).join('');
+    var v = shipVars();
     return '<section class="hero">' +
-      '<div class="hero__looks">' + hero + '</div>' +
-      '<div class="hero__text">' +
-      '<div><h1 class="hero__title">طقم ' + leadSet.ar + ' <span class="latin" lang="en" dir="ltr">' + leadSet.en + '</span></h1>' +
-      '<p class="hero__line">' + leadSet.line + '. القطعتين في طقم واحد.</p></div>' +
-      '<div class="hero__buy"><p class="hero__price">' + priceHtml(first) + '<span class="offer">' + saveText(first) + '</span></p>' +
-      '<a class="btn" href="#/set/' + lead + '">تسوّقي ' + leadSet.ar + '</a></div>' +
-      '</div></section>' +
-      '<div class="lede"><h2>قميص أو بلوزة مع بنطلون واسع، بأربع قصّات.</h2>' +
-      '<p>كل طقم قطعتين بنفس القماش واللون. الأطقم من ' + sar(J.fromPrice()) + '.</p></div>' +
-      rails +
-      '<section class="service" aria-label="خدمة JAM"><dl>' +
-      '<div><dt>التوصيل</dt><dd>' + J.SHIPPING.carrier + ' ' + sar(J.SHIPPING.fee) + '، ومجاني للطلبات من ' + sar(J.SHIPPING.freeFrom) + '.</dd></div>' +
-      '<div><dt>الاسترجاع</dt><dd><a href="#/returns">استرجاع أو استبدال خلال ٣٠ يوم</a> من الاستلام.</dd></div>' +
-      '<div><dt>المقاس</dt><dd>فري سايز لكل الأطقم.</dd></div>' +
-      '<div><dt>عندك سؤال؟</dt><dd><a href="' + WHATSAPP + '" target="_blank" rel="noopener">كلمينا واتساب</a> قبل الطلب.</dd></div>' +
+      '<div class="hero__photos">' + photos + '</div>' +
+      '<div class="hero__text"><p class="eyebrow">' + t('heroEyebrow') + '</p>' +
+      '<h1 class="hero__title">' + L(velvet).name + '</h1>' +
+      '<p class="hero__line">' + t('heroLine', { n: num(abayas.length), p: sar(velvet.price) }) + '</p>' +
+      '<a class="btn" href="#/abayas">' + t('heroCta') + '</a></div></section>' +
+
+      '<section class="block"><header class="block__head"><p class="eyebrow">' + t('newIn') + '</p><h2>' + L(velvet).name + '</h2></header>' +
+      gridHtml(abayas.slice(0, 8), 'abaya') +
+      '<p class="block__more"><a class="btn btn--ghost" href="#/abayas">' + t('viewAbayas', { n: num(abayas.length) }) + '</a></p></section>' +
+
+      '<section class="block"><header class="block__head"><h2>' + t('setsTitle') + '</h2>' +
+      '<p>' + t('setsLine', { p: sar(J.PRICE) }) + '</p></header>' +
+      '<div class="tiles">' + tiles + '</div></section>' +
+
+      '<section class="service" aria-label="JAM"><dl>' +
+      '<div><dt>' + t('svcShipH') + '</dt><dd>' + t('svcShip', v) + '</dd></div>' +
+      '<div><dt>' + t('svcReturnsH') + '</dt><dd>' + t('svcReturns') + '</dd></div>' +
+      '<div><dt>' + t('svcSizeH') + '</dt><dd>' + t('svcSize') + '</dd></div>' +
+      '<div><dt>' + t('svcAskH') + '</dt><dd>' + t('svcAsk', v) + '</dd></div>' +
       '</dl></section>';
   }
-  function initRails() {
-    Array.prototype.forEach.call(document.querySelectorAll('.rail'), function (rail) {
-      function open(slice) {
-        if (!slice || slice.classList.contains('is-open')) return;
-        var was = rail.querySelector('.slice.is-open');
-        if (was) was.classList.remove('is-open');
-        slice.classList.add('is-open');
-      }
-      if (finePointer) rail.addEventListener('pointerover', function (e) { open(e.target.closest('.slice')); });
-      rail.addEventListener('focusin', function (e) { open(e.target.closest('.slice')); });
-    });
-  }
 
-  /* ---------- shop: all the sets, or one set ---------- */
-  function shopHtml(k) {
-    if (k) {
-      return '<section class="shop"><p class="crumb"><a href="#/">الرئيسية</a> / <a href="#/shop">كل الأطقم</a></p>' +
-        '<header class="sethead sethead--page">' + setHeadHtml(k, 'h1') + '</header>' +
-        '<div class="grid">' + J.inSet(k).map(cardHtml).join('') + '</div></section>';
+  /* ---------- listing pages: everything, the abayas, the sets, one set ---------- */
+  function groupSectionHtml(k) {
+    var s = J.SETS[k];
+    return '<section class="group"><header class="group__head"><h2><a href="' + groupHref(k) + '">' + groupTitle(k) + '</a>' + (s.isNew ? ' ' + newTag() : '') + '</h2>' +
+      '<p>' + L(s).line + '</p></header>' + gridHtml(J.inSet(k), s.kind) + '</section>';
+  }
+  function shopHtml(view, k) {
+    var crumb = '<p class="crumb"><a href="#/">' + t('home') + '</a>' + (view === 'shop' ? '' : ' / <a href="#/shop">' + t('navAll') + '</a>') + '</p>';
+    var body, on;
+    if (view === 'abayas') {
+      var v = J.SETS.velvet;
+      on = '#/abayas';
+      body = pageHead(L(v).name, L(v).line + ' ' + t('freeSize') + '. ' + sar(v.price) + '.', true) + chipsHtml(on) + gridHtml(J.inSet('velvet'), 'abaya');
+    } else if (view === 'set') {
+      var s = J.SETS[k], first = J.inSet(k)[0];
+      on = '#/set/' + k;
+      body = pageHead(groupTitle(k), L(s).line + '. ' + t('freeSize') + '.', false) +
+        '<p class="pagehead__price">' + priceHtml(first) + offerHtml(first) + '</p>' + chipsHtml(on) + gridHtml(J.inSet(k), 'set');
+    } else if (view === 'sets') {
+      body = pageHead(t('setsTitle'), t('setsLine', { p: sar(J.PRICE) }), false) + chipsHtml('') + J.groups('set').map(groupSectionHtml).join('');
+    } else {
+      on = '#/shop';
+      body = pageHead(t('shopTitle'), t('shopLine'), false) + chipsHtml(on) + J.SET_ORDER.map(groupSectionHtml).join('');
     }
-    return '<section class="shop"><p class="crumb"><a href="#/">الرئيسية</a></p>' +
-      '<header class="sethead sethead--page"><h1 class="sethead__name">كل الأطقم</h1>' +
-      '<p class="sethead__line">كل طقم من قطعتين. فري سايز.</p></header>' +
-      J.SET_ORDER.map(function (s) {
-        return '<div class="shop__group"><div class="shop__grouphead"><h2><a href="#/set/' + s + '">طقم ' + J.SETS[s].ar + '</a></h2><p>' + J.SETS[s].line + '</p></div>' +
-          '<div class="grid">' + J.inSet(s).map(cardHtml).join('') + '</div></div>';
-      }).join('') + '</section>';
+    return '<section class="shop">' + crumb + body + '</section>';
   }
 
   /* ---------- product page ---------- */
+  function shotLabel(what) { return t({ worn: 'shotWorn', front: 'shotFront', back: 'shotBack', flat: 'shotFlat' }[what] || 'shotWorn'); }
+  // The photos, two to a row. Each takes a share of the row equal to its shape, so a row's photos come out the same height.
+  function galleryHtml(p) {
+    var rows = [], i;
+    for (i = 0; i < p.shots.length; i += 2) rows.push(p.shots.slice(i, i + 2));
+    var n = 0;
+    return rows.map(function (row) {
+      var cells = row.map(function (sh) {
+        var first = n++ === 0;
+        return '<figure class="shot' + (sh.what === 'flat' ? ' shot--flat' : '') + '" style="--ar:' + sh.ar.toFixed(4) + '">' +
+          '<img src="' + sh.src + '" alt="' + esc(fullName(p) + (lang === 'ar' ? '، ' : ', ') + shotLabel(sh.what)) + '"' + (first ? ' fetchpriority="high"' : ' loading="lazy"') + '></figure>';
+      }).join('');
+      // A photo alone in its row keeps the size of the ones above it. The back of an abaya sits under its front.
+      if (row.length === 1) {
+        var gap = '<span class="shot shot--gap" style="--ar:' + (p.shots.length > 1 ? p.shots[0].ar : row[0].ar).toFixed(4) + '" aria-hidden="true"></span>';
+        cells = p.shots.length > 1 ? gap + cells : cells + gap;
+      }
+      return '<div class="gallery__row">' + cells + '</div>';
+    }).join('');
+  }
+  function moreHtml(p) {
+    var list;
+    if (isSet(p)) {
+      list = J.groups('set').filter(function (k) { return k !== p.set; }).map(function (k) { return J.inSet(k)[0]; });
+      list.push(J.inSet('velvet')[0]);
+    } else {
+      // the next abayas after this one, so every page shows a different four
+      var all = J.PRODUCTS.filter(function (q) { return q.kind === 'abaya'; });
+      var at = all.indexOf(p), rest = all.slice(at + 1).concat(all.slice(0, at));
+      list = rest.filter(function (q) { return q.stock; }).slice(0, 4);
+      if (list.length < 4) list = rest.slice(0, 4);
+    }
+    var kind = list.every(function (q) { return q.kind === 'abaya'; }) ? 'abaya' : 'set';
+    return '<div class="more"><h2 class="more__title">' + t('more') + '</h2>' + gridHtml(list, kind, 'grid--4') + '</div>';
+  }
   function productHtml(p) {
-    var s = J.SETS[p.set];
+    var s = J.SETS[p.set], set = isSet(p), v = shipVars();
     var inCart = cart.indexOf(p.sku) !== -1;
-    var labels = s.shots || [];
-    var photos = [{ src: p.photo, alt: alt(p) }];
-    if (p.flat) photos.push({ src: p.flat, alt: setName(p) + ' ' + p.color + '، القطعتين', flat: true });
-    p.more.forEach(function (src, i) { photos.push({ src: src, alt: setName(p) + ' ' + p.color + '، ' + (labels[i + 1] || 'صورة إضافية') }); });
-    var gallery = photos.map(function (ph, i) {
-      return '<figure class="shot' + (ph.flat ? ' shot--flat' : '') + '"><img src="' + ph.src + '" alt="' + ph.alt + '" width="900" height="1200"' + (i ? ' loading="lazy"' : ' fetchpriority="high"') + '></figure>';
-    }).join('');
-    var colors = J.inSet(p.set).map(function (q) {
-      return '<a class="swatch' + (q.stock ? '' : ' swatch--out') + '" href="' + href(q) + '"' + (q.sku === p.sku ? ' aria-current="true"' : '') +
-        ' style="--c:' + q.hex + '" title="' + q.color + (q.stock ? '' : '، نفد') + '"><span class="sr">' + q.color + (q.stock ? '' : '، نفد') + '</span></a>';
-    }).join('');
-    var addLabel = inCart ? 'في السلة، عرض السلة' : 'أضيفي للسلة';
+    var addLabel = inCart ? t('inBag') : t('add');
+    var colors = '';
+    if (set) {
+      colors = '<div class="pick"><p class="pick__label">' + t('color') + ': <b>' + L(p).sub + '</b></p><div class="pick__list">' + J.inSet(p.set).map(function (q) {
+        var label = esc(L(q).sub + (q.stock ? '' : (lang === 'ar' ? '، ' : ', ') + t('soldOut')));
+        return '<a class="swatch' + (q.stock ? '' : ' swatch--out') + '" href="' + href(q) + '"' + (q.sku === p.sku ? ' aria-current="true"' : '') +
+          ' style="--c:' + q.hex + '" title="' + label + '"><span class="sr">' + label + '</span></a>';
+      }).join('') + '</div></div>';
+    }
     var buy = p.stock
       ? '<button class="btn btn--wide" id="addBtn" type="button" data-add="' + p.sku + '">' + addLabel + '</button>'
-      : '<button class="btn btn--wide" id="addBtn" type="button" disabled>نفد هذا اللون</button><p class="buy__out">اختاري لون ثاني من نفس الطقم.</p>';
-    var more = J.SET_ORDER.filter(function (k) { return k !== p.set; }).map(function (k) { return cardHtml(J.inSet(k)[0]); }).join('');
+      : '<button class="btn btn--wide" id="addBtn" type="button" disabled>' + (set ? t('outColor') : t('soldOut')) + '</button>' +
+        '<p class="buy__out">' + (set ? t('outColorHint') : '<a href="#/abayas">' + t('outAbayaHint') + '</a>') + '</p>';
+    var facts = set
+      ? '<div><dt>' + t('fPieces') + '</dt><dd>' + L(s).line + '</dd></div>' +
+        '<div><dt>' + t('fColor') + '</dt><dd>' + L(p).sub + '</dd></div>'
+      : '<div><dt>' + t('fPiece') + '</dt><dd>' + L(p).sub + '</dd></div>' +
+        '<div><dt>' + t('fStyle') + '</dt><dd><span dir="ltr">' + p.style + '</span></dd></div>';
     return '<section class="pdp">' +
       '<div class="pdp__in">' +
-      '<div class="pdp__media"><div class="gallery gallery--' + photos.length + '" id="gallery">' + gallery + '</div>' +
-      (photos.length > 1 ? '<p class="gallery__count" id="galCount" aria-hidden="true">' + nf.format(1) + ' / ' + nf.format(photos.length) + '</p>' : '') + '</div>' +
+      '<div class="pdp__media"><div class="gallery gallery--' + p.kind + '" id="gallery">' + galleryHtml(p) + '</div>' +
+      (p.shots.length > 1 ? '<p class="gallery__count" id="galCount" aria-hidden="true">' + num(1) + ' / ' + num(p.shots.length) + '</p>' : '') + '</div>' +
       '<div class="pdp__info">' +
-      '<p class="crumb"><a href="#/">الرئيسية</a> / <a href="#/set/' + p.set + '">طقم ' + s.ar + '</a></p>' +
-      '<h1 class="pdp__title">طقم ' + s.ar + ' <span class="latin" lang="en" dir="ltr">' + s.en + '</span></h1>' +
-      '<p class="pdp__line">' + s.line + '</p>' +
-      '<p class="pdp__price">' + priceHtml(p) + '<span class="offer">' + saveText(p) + '</span></p>' +
-      '<div class="pick"><p class="pick__label">اللون: <b>' + p.color + '</b></p><div class="pick__list">' + colors + '</div></div>' +
-      '<div class="pick"><p class="pick__label">المقاس: <b>فري سايز</b></p></div>' +
+      '<p class="crumb"><a href="#/">' + t('home') + '</a> / <a href="' + groupHref(p.set) + '">' + groupTitle(p.set) + '</a></p>' +
+      (p.isNew ? '<p class="eyebrow pdp__new">' + t('isNew') + '</p>' : '') +
+      '<h1 class="pdp__title">' + L(p).name + '</h1>' +
+      '<p class="pdp__line">' + L(p).line + '</p>' +
+      '<p class="pdp__price">' + priceHtml(p) + offerHtml(p) + '</p>' +
+      colors +
+      '<div class="pick"><p class="pick__label">' + t('size') + ': <b>' + t('freeSize') + '</b></p></div>' +
       '<div class="buy">' + buy + '</div>' +
       '<ul class="assure">' +
-      '<li>السعر يشمل القطعتين: ' + s.pieces + '.</li>' +
-      '<li>توصيل ' + J.SHIPPING.carrier + ' ' + sar(J.SHIPPING.fee) + '، ومجاني للطلبات من ' + sar(J.SHIPPING.freeFrom) + '.</li>' +
-      '<li><a href="#/returns">استرجاع أو استبدال خلال ٣٠ يوم</a>.</li>' +
+      (set ? '<li>' + t('assurePieces', { p: L(s).pieces }) + '</li>' : '') +
+      '<li>' + t('assureShip', v) + '</li>' +
+      '<li>' + t('assureReturns') + '</li>' +
       '</ul>' +
       '<div class="facts">' +
-      '<details open><summary>تفاصيل الطقم</summary><dl>' +
-      '<div><dt>القطع</dt><dd>' + s.line + '</dd></div>' +
-      '<div><dt>اللون</dt><dd>' + p.color + '</dd></div>' +
-      '<div><dt>المقاس</dt><dd>فري سايز، مقاس واحد</dd></div></dl></details>' +
-      '<details><summary>المقاس والقياسات</summary><p>الطقم فري سايز. لو تبين القياسات قبل الطلب، <a href="' + WHATSAPP + '" target="_blank" rel="noopener">كلمينا واتساب</a>.</p></details>' +
-      '<details><summary>التوصيل والاسترجاع</summary><p>التوصيل مع ' + J.SHIPPING.carrier + ' بـ ' + sar(J.SHIPPING.fee) + '، ومجاني للطلبات من ' + sar(J.SHIPPING.freeFrom) + '. تقدرين ترجّعين الطقم أو تبدّلينه خلال ٣٠ يوم من استلامه. <a href="#/returns">التفاصيل</a></p></details>' +
-      '<details><summary>الدفع</summary><p>' + PAY_METHODS + '.</p></details>' +
+      '<details open><summary>' + t(set ? 'factsSet' : 'factsAbaya') + '</summary><dl>' + facts +
+      '<div><dt>' + t('fSize') + '</dt><dd>' + t('oneSize') + '</dd></div></dl></details>' +
+      '<details><summary>' + t('factsSize') + '</summary><p>' + t('factsSizeText', v) + '</p></details>' +
+      '<details><summary>' + t('factsShip') + '</summary><p>' + t('factsShipText', v) + '</p></details>' +
+      '<details><summary>' + t('factsPay') + '</summary><p>' + t('payMethods') + '.</p></details>' +
       '</div>' +
       '</div></div>' +
-      '<div class="more"><h2 class="more__title">أطقم ثانية</h2><div class="grid grid--4">' + more + '</div></div>' +
-      (p.stock ? '<div class="buybar" id="buyBar" hidden><div class="buybar__text"><span>' + setName(p) + '، ' + p.color + '</span>' + priceHtml(p) + '</div>' +
+      moreHtml(p) +
+      (p.stock ? '<div class="buybar" id="buyBar" hidden><div class="buybar__text"><span>' + fullName(p) + '</span>' + priceHtml(p) + '</div>' +
         '<button class="btn" type="button" data-add="' + p.sku + '">' + addLabel + '</button></div>' : '') +
       '</section>';
   }
@@ -278,13 +506,18 @@
     // phone: the photos swipe sideways, and the counter under them follows
     var gal = document.getElementById('gallery'), count = document.getElementById('galCount');
     if (gal && count) {
-      var n = gal.children.length, tick = 0;
+      var shots = gal.querySelectorAll('figure.shot'), tick = 0;
       gal.addEventListener('scroll', function () {
         if (tick) return;
         tick = requestAnimationFrame(function () {
           tick = 0;
-          var i = Math.round(Math.abs(gal.scrollLeft) / Math.max(1, gal.clientWidth));
-          count.textContent = nf.format(Math.min(n, i + 1)) + ' / ' + nf.format(n);
+          var box = gal.getBoundingClientRect(), rtl = document.documentElement.dir === 'rtl', best = 0, gap = Infinity;
+          Array.prototype.forEach.call(shots, function (el, i) {
+            var r = el.getBoundingClientRect();
+            var d = Math.abs(rtl ? box.right - r.right : r.left - box.left);
+            if (d < gap) { gap = d; best = i; }
+          });
+          count.textContent = num(best + 1) + ' / ' + num(shots.length);
         });
       }, { passive: true });
     }
@@ -301,29 +534,29 @@
 
   /* ---------- checkout ---------- */
   function stepsHtml(at) {
-    return '<ol class="steps"><li' + (at === 1 ? ' aria-current="step"' : '') + '>التوصيل</li><li' + (at === 2 ? ' aria-current="step"' : '') + '>الدفع</li></ol>';
+    return '<ol class="steps"><li' + (at === 1 ? ' aria-current="step"' : '') + '>' + t('stepShip') + '</li><li' + (at === 2 ? ' aria-current="step"' : '') + '>' + t('stepPay') + '</li></ol>';
   }
   function summaryHtml() {
-    return '<aside class="summary" aria-label="ملخص الطلب"><h2>طلبك</h2><div class="lines">' + linesHtml(false) + '</div>' + sumsHtml() +
-      '<p class="summary__note">استرجاع أو استبدال خلال ٣٠ يوم من الاستلام.</p></aside>';
+    return '<aside class="summary" aria-label="' + t('yourOrder') + '"><h2>' + t('yourOrder') + '</h2><div class="lines">' + linesHtml(false) + '</div>' + sumsHtml() +
+      '<p class="summary__note">' + t('summaryNote') + '</p></aside>';
   }
   function checkoutHtml() {
     if (!cart.length) {
-      return '<section class="co co--result"><h1>إتمام الطلب</h1><div class="empty"><div id="emptyNotice" class="notice" role="status" hidden></div><p>سلتك فاضية. اختاري طقمك أول.</p><a class="btn" href="#/shop">تسوّقي الأطقم</a></div></section>';
+      return '<section class="co co--result"><h1>' + t('checkout') + '</h1><div class="empty"><div id="emptyNotice" class="notice" role="status" hidden></div><p>' + t('coEmpty') + '</p><a class="btn" href="#/shop">' + t('shopNow') + '</a></div></section>';
     }
     if (paymentsOn && orderOpen()) return payHtml();
-    var t = totals();
-    return '<section class="co"><div class="co__head"><h1>إتمام الطلب</h1>' + stepsHtml(1) + '</div>' +
+    var tt = totals();
+    return '<section class="co"><div class="co__head"><h1>' + t('checkout') + '</h1>' + stepsHtml(1) + '</div>' +
       '<form class="form" id="coForm" novalidate>' +
-      '<h2>بيانات التوصيل</h2>' +
-      field('name', 'الاسم الكامل', 'autocomplete="name" required') +
-      field('phone', 'رقم الجوال', 'type="tel" inputmode="numeric" autocomplete="tel" placeholder="05XXXXXXXX" dir="ltr" required') +
-      '<div class="form__row">' + field('city', 'المدينة', 'autocomplete="address-level2" required') + field('district', 'الحي', 'required') + '</div>' +
-      field('address', 'العنوان (الشارع ورقم المبنى)', 'autocomplete="street-address" required') +
-      '<h2>الشحن</h2>' +
-      '<div class="ship"><strong>' + J.SHIPPING.carrier + '</strong><span>مجاني للطلبات من ' + sar(J.SHIPPING.freeFrom) + '</span><b>' + (t.ship ? sar(t.ship) : 'مجاني') + '</b></div>' +
-      '<button class="btn btn--wide" type="submit">كمّلي للدفع، ' + sar(t.total) + '</button>' +
-      '<p class="form__note">الدفع في الخطوة الجاية ب' + PAY_METHODS + '.</p>' +
+      '<h2>' + t('formH') + '</h2>' +
+      field('name', t('fName'), 'autocomplete="name" required') +
+      field('phone', t('fPhone'), 'type="tel" inputmode="numeric" autocomplete="tel" placeholder="05XXXXXXXX" dir="ltr" required') +
+      '<div class="form__row">' + field('city', t('fCity'), 'autocomplete="address-level2" required') + field('district', t('fDistrict'), 'required') + '</div>' +
+      field('address', t('fAddress'), 'autocomplete="street-address" required') +
+      '<h2>' + t('shipH') + '</h2>' +
+      '<div class="ship"><strong>' + carrier() + '</strong><span>' + t('shipFree', shipVars()) + '</span><b>' + (tt.ship ? sar(tt.ship) : t('free')) + '</b></div>' +
+      '<button class="btn btn--wide" type="submit">' + t('toPay', { n: sar(tt.total) }) + '</button>' +
+      '<p class="form__note">' + t('formNote', { m: t('payMethods') }) + '</p>' +
       '<div id="coNotice" hidden class="notice" role="status"></div>' +
       '</form>' + summaryHtml() + '</section>';
   }
@@ -331,13 +564,14 @@
     return '<div class="field" data-field="' + id + '"><label for="f-' + id + '">' + label + '</label><input id="f-' + id + '" name="' + id + '" value="' + esc(customer[id]) + '" ' + attrs + '><p class="field__err" id="e-' + id + '"></p></div>';
   }
   function payHtml() {
-    return '<section class="co"><div class="co__head"><h1>الدفع</h1>' + stepsHtml(2) + '</div>' +
+    var sep = lang === 'ar' ? '، ' : ', ';
+    return '<section class="co"><div class="co__head"><h1>' + t('payTitle') + '</h1>' + stepsHtml(2) + '</div>' +
       '<div class="pay">' +
-      '<h2>طلب رقم ' + order.number + '</h2>' +
-      '<p class="pay__to">التوصيل إلى: ' + esc(customer.name) + '، ' + esc(customer.city) + '، ' + esc(customer.district) + '، ' + esc(customer.address) + '. ' +
-      '<button class="link" type="button" data-edit>تعديل البيانات</button></p>' +
-      '<p class="pay__hold">حجزنا لك القطع ٢٠ دقيقة لين تكملين الدفع.</p>' +
-      '<div id="payForm"><div class="mysr-form"></div></div>' +
+      '<h2>' + t('orderNo', { n: order.number }) + '</h2>' +
+      '<p class="pay__to">' + t('payTo') + ' ' + esc(customer.name) + sep + esc(customer.city) + sep + esc(customer.district) + sep + esc(customer.address) + '. ' +
+      '<button class="link" type="button" data-edit>' + t('edit') + '</button></p>' +
+      '<p class="pay__hold">' + t('payHold') + '</p>' +
+      '<div id="payForm"><div class="mysr-form" data-loading="' + esc(t('payLoading')) + '"></div></div>' +
       '<div id="payNotice" class="notice" role="status" hidden></div>' +
       '</div>' + summaryHtml() + '</section>';
   }
@@ -375,7 +609,7 @@
         element: '.mysr-form',
         amount: order.total,
         currency: 'SAR',
-        description: 'طلب JAM رقم ' + order.number,
+        description: t('payDesc', { n: order.number }),
         publishable_api_key: payKey,
         callback_url: location.origin + location.pathname,
         methods: ['applepay', 'creditcard'],
@@ -385,7 +619,7 @@
           label: 'JAM',
           validate_merchant_url: 'https://api.moyasar.com/v1/applepay/initiate'
         },
-        language: 'ar',
+        language: lang,
         fixed_width: false,
         metadata: { order_id: order.id, order_number: String(order.number) },
         // Tell the shop which payment belongs to this order before the bank page opens.
@@ -396,7 +630,7 @@
       dressApplePay();
     }).catch(function () {
       var n = document.getElementById('payNotice');
-      if (n) { n.hidden = false; n.textContent = 'ما قدرنا نفتح نموذج الدفع. تأكدي من الاتصال وحدّثي الصفحة.'; }
+      if (n) { n.hidden = false; n.textContent = t('payFormFail'); }
     });
   }
   // Moyasar draws its Apple Pay button with Safari's -apple-pay-button style, which other browsers ignore,
@@ -414,7 +648,7 @@
       var face = document.createElement('apple-pay-button');
       face.setAttribute('buttonstyle', 'black');
       face.setAttribute('type', 'plain');
-      face.setAttribute('locale', 'ar-AB');
+      face.setAttribute('locale', lang === 'ar' ? 'ar-AB' : 'en-US');
       face.setAttribute('aria-hidden', 'true');
       b.setAttribute('aria-label', 'Apple Pay');
       b.appendChild(face);
@@ -425,8 +659,12 @@
       lines.map(function (l) { return '<p>' + l + '</p>'; }).join('') +
       '<div class="result__actions">' + actions + '</div></div></section>';
   }
+  // What was bought, in the shopper's language. The shop API sends Arabic names, used only for a piece this page does not know.
   function itemsLine(items) {
-    return (items || []).map(function (i) { return esc(i.name) + '، ' + esc(i.color); }).join(' / ');
+    return (items || []).map(function (i) {
+      var p = J.bySku(i.sku);
+      return p ? fullName(p) : esc(i.name) + '، ' + esc(i.color);
+    }).join(' / ');
   }
   function showResult(html, title) {
     app.innerHTML = html;
@@ -435,44 +673,40 @@
     document.title = title + ' | JAM';
     toTop();
   }
-  var shopLink = '<a class="btn" href="#/">رجوع للمتجر</a>';
-  var helpLink = '<a class="btn btn--ghost" href="' + WHATSAPP + '" target="_blank" rel="noopener">كلمينا واتساب</a>';
+  function shopLink() { return '<a class="btn" href="#/">' + t('backToShop') + '</a>'; }
+  function helpLink() { return '<a class="btn btn--ghost" href="' + WHATSAPP + '" target="_blank" rel="noopener">' + t('whatsapp') + '</a>'; }
   function confirmPayment(paymentId, tries) {
-    showResult(resultHtml('نتأكد من الدفع', ['لحظة، لا تقفلين الصفحة.'], ''), 'نتأكد من الدفع');
+    showResult(resultHtml(t('checkingH'), [t('checking')], ''), t('checkingH'));
     api('/confirm', { payment_id: paymentId }).then(function (r) {
-      var d = r.data || {}, num = d.number ? String(d.number) : '';
+      var d = r.data || {}, no = d.number ? String(d.number) : '';
       if (d.status === 'paid') {
         cart = []; saveCart(); updateCount();
         order = null; store('jam-order', null);
         (d.items || []).forEach(function (i) { var p = J.bySku(i.sku); if (p) p.stock = 0; });
-        showResult(resultHtml('تم الطلب', [
-          'رقم طلبك <strong>' + num + '</strong>. احتفظي فيه.',
+        showResult(resultHtml(t('paidH'), [
+          t('paidNo', { n: no }),
           itemsLine(d.items),
-          'المدفوع: ' + sar(d.total / 100) + '.',
-          'نجهّز طلبك ونشحنه مع ' + J.SHIPPING.carrier + '. أي سؤال، كلمينا واتساب ومعك رقم الطلب.'
-        ], shopLink + helpLink), 'تم الطلب');
+          t('paidSum', { n: sar(d.total / 100) }),
+          t('paidNext', { c: carrier() })
+        ], shopLink() + helpLink()), t('paidH'));
       } else if (d.status === 'oversold') {
-        showResult(resultHtml('القطعة انباعت قبل وصول دفعتك', [
-          'دفعتك وصلت بعد ما انتهى وقت الحجز، والقطعة أخذتها عميلة ثانية.',
-          'بنرجّع لك المبلغ كامل (' + sar(d.total / 100) + '). رقم طلبك <strong>' + num + '</strong>.'
-        ], helpLink + shopLink), 'القطعة انباعت');
+        showResult(resultHtml(t('oversoldH'), [
+          t('oversold1'),
+          t('oversold2', { n: sar(d.total / 100), o: no })
+        ], helpLink() + shopLink()), t('oversoldH'));
       } else if (d.status === 'waiting' && tries < 5) {
         setTimeout(function () { confirmPayment(paymentId, tries + 1); }, 3000);
       } else if (d.status === 'failed' || d.status === 'waiting') {
-        showResult(resultHtml('ما تمت عملية الدفع', [
-          d.message ? 'رد البنك: ' + esc(d.message) + '.' : 'البنك ما قبل العملية.',
-          'ما انخصم منك شي. ' + (d.order_open ? 'القطع لسا محجوزة لك، جربي ببطاقة ثانية.' : 'انتهى وقت الحجز، ارجعي للسلة واطلبي من جديد.')
-        ], (d.order_open ? '<a class="btn" href="#/checkout">جربي مرة ثانية</a>' : shopLink) + helpLink), 'ما تمت عملية الدفع');
+        showResult(resultHtml(t('failedH'), [
+          d.message ? t('failedBank', { m: esc(d.message) }) : t('failedPlain'),
+          d.order_open ? t('failedOpen') : t('failedClosed')
+        ], (d.order_open ? '<a class="btn" href="#/checkout">' + t('tryAgain') + '</a>' : shopLink()) + helpLink()), t('failedH'));
       } else {
-        showResult(resultHtml('ما قدرنا نتأكد من الدفع', [
-          'لا تدفعين مرة ثانية. كلمينا واتساب' + (num ? ' ومعك رقم الطلب <strong>' + num + '</strong>' : '') + ' ونتأكد لك.'
-        ], helpLink + shopLink), 'ما قدرنا نتأكد من الدفع');
+        showResult(resultHtml(t('unsureH'), [no ? t('unsureNo', { n: no }) : t('unsure')], helpLink() + shopLink()), t('unsureH'));
       }
     }).catch(function () {
-      showResult(resultHtml('ما قدرنا نتأكد من الدفع', [
-        'الاتصال انقطع. لا تدفعين مرة ثانية.',
-        'حدّثي الصفحة، وإذا تكرر كلمينا واتساب.'
-      ], '<button class="btn" type="button" data-reload>تحديث الصفحة</button>' + helpLink), 'ما قدرنا نتأكد من الدفع');
+      showResult(resultHtml(t('unsureH'), [t('offline1'), t('offline2')],
+        '<button class="btn" type="button" data-reload>' + t('refresh') + '</button>' + helpLink()), t('unsureH'));
     });
   }
   function submitOrder(form) {
@@ -482,7 +716,7 @@
     ['name', 'phone', 'city', 'district', 'address'].forEach(function (k) { customer[k] = form.elements[k].value.trim(); });
     customer.phone = customer.phone.replace(/\s/g, '');
     store('jam-customer', customer);
-    btn.disabled = true; btn.textContent = 'لحظة…'; notice.hidden = true;
+    btn.disabled = true; btn.textContent = t('wait'); notice.hidden = true;
     api('/orders', { items: cart, customer: customer }).then(function (r) {
       var d = r.data || {};
       if (r.ok && d.id) {
@@ -492,18 +726,18 @@
       } else if (d.error === 'sold_out') {
         var names = (d.skus || []).map(function (sku) {
           var p = J.bySku(sku); if (!p) return '';
-          p.stock = 0; return setName(p) + ' ' + p.color;
+          p.stock = 0; return fullName(p);
         }).filter(Boolean);
         cart = cart.filter(function (sku) { return (d.skus || []).indexOf(sku) === -1; });
         saveCart(); updateCount(); route();
         var n = document.getElementById('coNotice') || document.getElementById('emptyNotice');
-        if (n) { n.hidden = false; n.textContent = 'انباع قبل شوي: ' + names.join('، ') + '. شلناه من سلتك.'; }
+        if (n) { n.hidden = false; n.textContent = t('errSold', { names: names.join(lang === 'ar' ? '، ' : '; ') }); }
       } else if (d.error === 'too_many') {
-        say('عندك أكثر من طلب مفتوح. كمّلي دفع واحد منها أو جربي بعد ٢٠ دقيقة.');
+        say(t('errMany'));
       } else {
-        say('ما قدرنا نفتح الطلب. راجعي البيانات وجربي مرة ثانية.');
+        say(t('errOrder'));
       }
-    }).catch(function () { say('الاتصال انقطع. جربي مرة ثانية.'); });
+    }).catch(function () { say(t('errOffline')); });
   }
   function loadStock() {
     if (!configured) return;
@@ -534,11 +768,11 @@
   function validate(form) {
     var ok = true, first = null;
     var rules = {
-      name: function (v) { return v.trim().length >= 3 ? '' : 'اكتبي اسمك الكامل.'; },
-      phone: function (v) { return /^05\d{8}$/.test(v.replace(/\s/g, '')) ? '' : 'رقم الجوال يبدأ بـ 05 ويتكوّن من 10 أرقام.'; },
-      city: function (v) { return v.trim() ? '' : 'اكتبي المدينة.'; },
-      district: function (v) { return v.trim() ? '' : 'اكتبي الحي.'; },
-      address: function (v) { return v.trim().length >= 5 ? '' : 'اكتبي الشارع ورقم المبنى.'; }
+      name: function (v) { return v.trim().length >= 3 ? '' : t('vName'); },
+      phone: function (v) { return /^05\d{8}$/.test(v.replace(/\s/g, '')) ? '' : t('vPhone'); },
+      city: function (v) { return v.trim() ? '' : t('vCity'); },
+      district: function (v) { return v.trim() ? '' : t('vDistrict'); },
+      address: function (v) { return v.trim().length >= 5 ? '' : t('vAddress'); }
     };
     Object.keys(rules).forEach(function (k) {
       var input = form.elements[k], msg = rules[k](input.value);
@@ -553,18 +787,56 @@
 
   /* ---------- delivery and returns ---------- */
   function returnsHtml() {
-    return '<section class="co co--result"><h1>التوصيل والاسترجاع</h1><div class="result">' +
-      '<h2>التوصيل</h2>' +
-      '<p>نوصّل داخل السعودية مع ' + J.SHIPPING.carrier + '. رسوم التوصيل ' + sar(J.SHIPPING.fee) + '، ومجاني للطلبات من ' + sar(J.SHIPPING.freeFrom) + '.</p>' +
-      '<h2>الاسترجاع والاستبدال</h2>' +
-      '<p>تقدرين ترجّعين طلبك أو تبدّلينه خلال ٣٠ يوم من استلامه.</p>' +
-      '<p>للترجيع أو التبديل كلمينا واتساب ومعك رقم الطلب، ونرتّب معك الباقي.</p>' +
-      '<p>في الاسترجاع، المبلغ يرجع على نفس البطاقة اللي دفعتي فيها. مدة وصوله تعتمد على بنكك.</p>' +
-      '<div class="result__actions">' + helpLink + shopLink + '</div></div></section>';
+    return '<section class="co co--result"><h1>' + t('returnsTitle') + '</h1><div class="result">' +
+      '<h2>' + t('retShipH') + '</h2>' +
+      '<p>' + t('retShip', shipVars()) + '</p>' +
+      '<h2>' + t('retH') + '</h2>' +
+      '<p>' + t('ret1') + '</p>' +
+      '<p>' + t('ret2') + '</p>' +
+      '<p>' + t('ret3') + '</p>' +
+      '<div class="result__actions">' + helpLink() + shopLink() + '</div></div></section>';
+  }
+
+  /* ---------- the parts of the page around the views: top line, menu, foot ---------- */
+  function renderShell() {
+    var set = function (id, html) { var el = document.getElementById(id); if (el) el.innerHTML = html; };
+    document.querySelector('.skip').textContent = t('skip');
+    set('promise', '<span>' + t('promiseShip', { n: sar(J.SHIPPING.freeFrom) }) + '</span><a href="#/returns">' + t('promiseReturns') + '</a>');
+    var nav = document.getElementById('nav');
+    nav.setAttribute('aria-label', t('navLabel'));
+    nav.innerHTML = '<a href="#/abayas">' + t('navAbayas') + ' ' + newTag() + '</a><a href="#/sets">' + t('navSets') + '</a><a href="#/shop">' + t('navAll') + '</a>';
+    var lb = document.getElementById('langBtn');
+    lb.textContent = t('other');
+    lb.setAttribute('aria-label', t('otherLabel'));
+    lb.lang = lang === 'ar' ? 'en' : 'ar';
+    set('cartLabel', t('bag'));
+    set('cartTitle', t('bag'));
+    set('cartClose', t('close'));
+    set('footLine', t('footLine'));
+    set('footShop', '<h2>' + t('footShop') + '</h2><a href="#/abayas">' + L(J.SETS.velvet).name + '</a>' +
+      J.groups('set').map(function (k) { return '<a href="#/set/' + k + '">' + groupTitle(k) + '</a>'; }).join(''));
+    set('footHelp', '<h2>' + t('footHelp') + '</h2><a href="#/returns">' + t('returnsTitle') + '</a>' +
+      '<a href="' + WHATSAPP + '" target="_blank" rel="noopener">' + t('footWhatsapp') + ' <span class="nw" dir="ltr">+966 50 422 7762</span></a>');
+    set('footPay', '<h2>' + t('footPay') + '</h2><p>' + t('footPayLine', { m: t('payMethods') }) + '</p>' +
+      '<p>' + t('footDoc') + ' <span class="nw" dir="ltr">FL-805880192</span></p>');
+    updateCount();
+    setPreviewBar();
+    document.documentElement.classList.remove('swap');
+  }
+  function setLang(to) {
+    lang = to === 'ar' ? 'ar' : 'en';
+    try { localStorage.setItem('jam-lang', lang); } catch (e) { /* the choice lasts for this visit */ }
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    setFormats();
+    renderShell();
+    if (cartIsOpen()) renderCart();
+    // a payment result on screen stays as it is; every other page is drawn again in the new language
+    if (current !== 'result') route(true);
   }
 
   /* ---------- router ---------- */
-  var current = '', introDone = false;
+  var current = '';
   // A new page starts at its top at once.
   function toTop() { try { window.scrollTo({ top: 0, left: 0, behavior: 'instant' }); } catch (e) { window.scrollTo(0, 0); } }
   // The page on show, written like the address hash ("#/p/amalfi/pink"). On the live site it mirrors the address bar.
@@ -574,47 +846,56 @@
   try { framed = window.top !== window.self; } catch (e) { framed = true; }
   function go(to) {
     path = to || '#/';
-    if (!document.getElementById('cart').hidden) closeCart();
+    if (cartIsOpen()) closeCart();
     if (!framed) { try { if (location.hash !== path) location.hash = path; } catch (e) { /* the page still changes below */ } }
     navigate();
   }
-  // stay: draw the same page again in place (stock changed, payments came on) without moving the shopper.
+  // stay: draw the same page again in place (stock changed, payments came on, language changed) without moving the shopper.
   function route(stay) {
     var parts = path.replace(/^#\/?/, '').split('/').filter(Boolean);
     var view = parts[0] || 'home';
     var keepY = stay === true ? window.scrollY : null;
+    var section = '';
     if (buyWatch) { buyWatch.disconnect(); buyWatch = null; }
 
     if (view === 'p') {
       var p = J.bySku(parts[1] + '-' + parts[2]);
-      if (!p) { go('#/shop'); return; }
+      // an address from before the velvet abayas replaced the Versailles sets
+      if (!p) { go(parts[1] === 'versailles' ? '#/abayas' : '#/shop'); return; }
       app.innerHTML = productHtml(p);
       initProduct();
-      document.title = 'طقم ' + J.SETS[p.set].ar + ' ' + p.color + ' | JAM';
-    } else if (view === 'set' || view === 'shop') {
-      var k = view === 'set' && J.SETS[parts[1]] ? parts[1] : null;
-      app.innerHTML = shopHtml(k);
-      document.title = (k ? 'طقم ' + J.SETS[k].ar : 'كل الأطقم') + ' | JAM';
-      view = 'shop';
+      document.title = fullName(p) + ' | JAM';
+      section = p.kind === 'abaya' ? '#/abayas' : '#/sets';
+    } else if (view === 'abayas' || (view === 'set' && (parts[1] === 'velvet' || parts[1] === 'versailles'))) {
+      app.innerHTML = shopHtml('abayas');
+      document.title = L(J.SETS.velvet).name + ' | JAM';
+      view = 'shop'; section = '#/abayas';
+    } else if (view === 'set' && J.SETS[parts[1]]) {
+      app.innerHTML = shopHtml('set', parts[1]);
+      document.title = groupTitle(parts[1]) + ' | JAM';
+      view = 'shop'; section = '#/sets';
+    } else if (view === 'sets') {
+      app.innerHTML = shopHtml('sets');
+      document.title = t('setsTitle') + ' | JAM';
+      view = 'shop'; section = '#/sets';
+    } else if (view === 'shop' || view === 'set') {
+      app.innerHTML = shopHtml('shop');
+      document.title = t('shopTitle') + ' | JAM';
+      view = 'shop'; section = '#/shop';
     } else if (view === 'returns') {
       app.innerHTML = returnsHtml();
-      document.title = 'التوصيل والاسترجاع | JAM';
+      document.title = t('returnsTitle') + ' | JAM';
     } else if (view === 'checkout') {
       app.innerHTML = checkoutHtml();
-      document.title = 'إتمام الطلب | JAM';
+      document.title = t('checkout') + ' | JAM';
       if (document.getElementById('payForm')) mountPayment();
     } else {
       view = 'home';
-      // the opening photos come in once, the first time the home page is shown
-      app.classList.toggle('intro', !introDone && !reduceMotion); introDone = true;
       app.innerHTML = homeHtml();
-      initRails();
-      document.title = 'JAM | أطقم نسائية من قطعتين';
+      document.title = t('title');
     }
-    Array.prototype.forEach.call(document.querySelectorAll('.top__nav a'), function (a) {
-      var to = a.getAttribute('href');
-      var on = to === '#/shop' ? path === '#/shop' : (parts[0] === 'set' || parts[0] === 'p') && to === '#/set/' + parts[1];
-      if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    Array.prototype.forEach.call(document.querySelectorAll('#nav a'), function (a) {
+      if (a.getAttribute('href') === section) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
     document.body.dataset.view = view;
     current = view;
@@ -639,18 +920,18 @@
       go(nav.getAttribute('href'));
       return;
     }
-    var t = e.target.closest('[data-add],[data-rm],[data-close],[data-edit],[data-reload]');
-    if (!t) return;
-    if (t.hasAttribute('data-reload')) { location.reload(); return; }
+    var el = e.target.closest('[data-add],[data-rm],[data-close],[data-edit],[data-reload]');
+    if (!el) return;
+    if (el.hasAttribute('data-reload')) { location.reload(); return; }
     // Back to the delivery form. Sending it again opens a fresh order and drops this hold.
-    if (t.hasAttribute('data-edit')) { order = null; store('jam-order', null); route(); return; }
-    if (t.dataset.add) {
-      addToCart(t.dataset.add);
-      Array.prototype.forEach.call(document.querySelectorAll('[data-add="' + t.dataset.add + '"]'), function (b) { b.textContent = 'في السلة، عرض السلة'; });
+    if (el.hasAttribute('data-edit')) { order = null; store('jam-order', null); route(); return; }
+    if (el.dataset.add) {
+      addToCart(el.dataset.add);
+      Array.prototype.forEach.call(document.querySelectorAll('[data-add="' + el.dataset.add + '"]'), function (b) { b.textContent = t('inBag'); });
       return;
     }
-    if (t.dataset.rm) { removeFromCart(t.dataset.rm); return; }
-    if (t.hasAttribute('data-close')) { closeCart(); return; }
+    if (el.dataset.rm) { removeFromCart(el.dataset.rm); return; }
+    if (el.hasAttribute('data-close')) { closeCart(); return; }
   });
   document.addEventListener('submit', function (e) {
     if (e.target.id !== 'coForm') return;
@@ -659,22 +940,31 @@
     if (paymentsOn) { submitOrder(e.target); return; }
     var n = document.getElementById('coNotice');
     n.hidden = false;
-    n.textContent = 'الدفع الإلكتروني غير متاح الحين، وما تسجّل أي طلب. جربي بعد شوي أو كلمينا واتساب.';
+    n.textContent = t('payOff');
     n.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
   });
+  // a field's error goes away as soon as the shopper starts fixing it
+  document.addEventListener('input', function (e) {
+    var bad = e.target.closest && e.target.closest('.field--bad');
+    if (!bad) return;
+    bad.classList.remove('field--bad');
+    e.target.removeAttribute('aria-invalid');
+    bad.querySelector('.field__err').textContent = '';
+  });
+  document.getElementById('langBtn').addEventListener('click', function () { setLang(lang === 'ar' ? 'en' : 'ar'); });
   document.getElementById('cartBtn').addEventListener('click', openCart);
   document.getElementById('cartClose').addEventListener('click', closeCart);
   document.getElementById('scrim').addEventListener('click', closeCart);
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !document.getElementById('cart').hidden) closeCart(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && cartIsOpen()) closeCart(); });
   // back and forward buttons, or an address typed by hand
   window.addEventListener('hashchange', function () {
     if (framed || (location.hash || '#/') === path) return;
     path = location.hash || '#/';
-    if (!document.getElementById('cart').hidden) closeCart();
+    if (cartIsOpen()) closeCart();
     navigate();
   });
 
-  updateCount();
+  renderShell();
   // Coming back from the bank page: Moyasar adds ?id=<payment> to the address.
   var returned = new URLSearchParams(location.search).get('id');
   if (returned && configured) {
