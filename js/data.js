@@ -17,7 +17,7 @@ window.JAM = (function () {
   var PRICE = 379;
   var COMPARE_AT = 499;
   // Price of a velvet abaya. New pieces carry no crossed-out price.
-  var ABAYA_PRICE = 599;
+  var ABAYA_PRICE = 647;
   var SHIPPING = { carrier: { en: 'Aramex', ar: 'أرامكس' }, fee: 29, freeFrom: 700 };
 
   // A group is what a shopper browses by: the velvet abayas, or one cut of the two-piece sets.
