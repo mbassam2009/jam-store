@@ -4,7 +4,7 @@
   var app = document.getElementById('app');
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-  var WHATSAPP = 'https://wa.me/966504227762';
+  var WHATSAPP = 'https://wa.me/966559197476';
 
   /* ---------- language ---------- */
   // English is the default. Arabic is the same pages, translated and laid out right to left.
@@ -816,7 +816,7 @@
     set('footShop', '<h2>' + t('footShop') + '</h2><a href="#/abayas">' + L(J.SETS.velvet).name + '</a>' +
       J.groups('set').map(function (k) { return '<a href="#/set/' + k + '">' + groupTitle(k) + '</a>'; }).join(''));
     set('footHelp', '<h2>' + t('footHelp') + '</h2><a href="#/returns">' + t('returnsTitle') + '</a>' +
-      '<a href="' + WHATSAPP + '" target="_blank" rel="noopener">' + t('footWhatsapp') + ' <span class="nw" dir="ltr">+966 50 422 7762</span></a>');
+      '<a href="' + WHATSAPP + '" target="_blank" rel="noopener">' + t('footWhatsapp') + ' <span class="nw" dir="ltr">+966 55 919 7476</span></a>');
     set('footPay', '<h2>' + t('footPay') + '</h2><p>' + t('footPayLine', { m: t('payMethods') }) + '</p>' +
       '<p>' + t('footDoc') + ' <span class="nw" dir="ltr">FL-805880192</span></p>');
     updateCount();
