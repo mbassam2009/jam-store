@@ -3,8 +3,9 @@
 window.JAM = (function () {
   // Photos are stored in this repo under img/.
   // img/velvet/<key>-model.webp, <key>.webp, <key>-back.webp  the velvet abayas: worn, on the hanger, and the back where there is one.
+  //   The hanger photos are the studio set with the JAM lettering on the wall. A new design can have the hanger photo only.
   // img/studio/<id>.webp  the two-piece sets on a plain studio backdrop (the on-model photos the site shows).
-  // img/sets/<set>-<color>-mannequin.webp, -hanger.webp  the velvet two-piece set: on the mannequin, and both pieces on hangers.
+  // img/sets/<set>-<color>-hanger.webp, -mannequin.webp  the new two-piece sets: both pieces on hangers in front of the JAM lettering, and on the mannequin where there is one.
   // img/<id>.webp         the photos copied from the Salla store (.github/workflows/photos.yml): street shots and flat lays.
   var IMG = 'img/';
   var EXT = '.webp';
@@ -21,6 +22,8 @@ window.JAM = (function () {
   var ABAYA_PRICE = 647;
   // Price of the velvet two-piece set. It is new, so it carries no crossed-out price either.
   var VELVET_SET_PRICE = 429;
+  // Price of a chamois two-piece set. New as well.
+  var CHAMOIS_SET_PRICE = 399;
   var SHIPPING = { carrier: { en: 'Aramex', ar: 'أرامكس' }, fee: 29, freeFrom: 700 };
 
   // A group is what a shopper browses by: the velvet abayas, or one cut of the two-piece sets.
@@ -38,6 +41,34 @@ window.JAM = (function () {
             line: 'Long-sleeve velvet shirt with knot buttons and matching wide-leg velvet pants' },
       ar: { name: 'ليون', top: 'قميص مخمل بأكمام طويلة وأزرار صينية', pieces: 'القميص والبنطلون',
             line: 'قميص مخمل بأكمام طويلة وأزرار صينية مع بنطلون مخمل واسع' }
+    },
+    verona: {
+      kind: 'set', isNew: true, price: VELVET_SET_PRICE, compareAt: 0,
+      en: { name: 'Verona', top: 'Oversized pleated shirt with covered buttons', pieces: 'the shirt and the pants',
+            line: 'Oversized pleated shirt with covered buttons and matching wide-leg pleated pants' },
+      ar: { name: 'فيرونا', top: 'قميص واسع مكسّر بأزرار مغطاة', pieces: 'القميص والبنطلون',
+            line: 'قميص واسع مكسّر بأزرار مغطاة مع بنطلون واسع مكسّر' }
+    },
+    sintra: {
+      kind: 'set', isNew: true, price: VELVET_SET_PRICE, compareAt: 0,
+      en: { name: 'Sintra', top: 'Oversized shirt in a black branch pattern', pieces: 'the shirt and the pants',
+            line: 'Oversized shirt in a black branch pattern and matching wide-leg pants' },
+      ar: { name: 'سينترا', top: 'قميص واسع أسود بنقشة أغصان', pieces: 'القميص والبنطلون',
+            line: 'قميص واسع أسود بنقشة أغصان مع بنطلون واسع من نفس القماش' }
+    },
+    kyoto: {
+      kind: 'set', isNew: true, price: CHAMOIS_SET_PRICE, compareAt: 0,
+      en: { name: 'Kyoto', top: 'Long-sleeve chamois shirt with knot buttons', pieces: 'the shirt and the pants',
+            line: 'Long-sleeve chamois shirt with knot buttons and matching wide-leg chamois pants' },
+      ar: { name: 'كيوتو', top: 'قميص شامواه بأكمام طويلة وأزرار صينية', pieces: 'القميص والبنطلون',
+            line: 'قميص شامواه بأكمام طويلة وأزرار صينية مع بنطلون شامواه واسع' }
+    },
+    siena: {
+      kind: 'set', isNew: true, price: CHAMOIS_SET_PRICE, compareAt: 0,
+      en: { name: 'Siena', top: 'Oversized chamois shirt with covered buttons', pieces: 'the shirt and the pants',
+            line: 'Oversized chamois shirt with covered buttons and matching wide-leg chamois pants' },
+      ar: { name: 'سيينا', top: 'قميص شامواه واسع بأزرار مغطاة', pieces: 'القميص والبنطلون',
+            line: 'قميص شامواه واسع بأزرار مغطاة مع بنطلون شامواه واسع' }
     },
     amalfi: {
       kind: 'set',
@@ -68,29 +99,45 @@ window.JAM = (function () {
     s.ar.line = s.ar.top + PANTS.ar;
   });
   // The order the groups appear in everywhere: the menu, the home page, the shop page.
-  var SET_ORDER = ['velvet', 'lyon', 'amalfi', 'capri', 'suzhou', 'riviera'];
+  var SET_ORDER = ['velvet', 'lyon', 'verona', 'sintra', 'kyoto', 'siena', 'amalfi', 'capri', 'suzhou', 'riviera'];
 
   // The velvet abayas. One row per design.
-  // [style number, key, English name, Arabic name, dot color, English line, Arabic line, stock, has a photo of the back, model photo width / height]
+  // [style number, key, English name, Arabic name, dot color, English line, Arabic line, stock, has a photo of the back, model photo width / height, hanger photo only]
   var ABAYAS = [
     ['8183', 'marigold',         'Marigold',         'أصفر بتطريز ذهبي',     '#D9A521', 'Marigold yellow velvet with gold embroidered trim.',                      'مخمل أصفر بتطريز ذهبي على الأطراف والأكمام.', 1, false],
     ['8179', 'midnight-lace',    'Midnight Lace',    'كحلي بدانتيل',         '#1C2440', 'Midnight blue velvet with embroidered lace along the front and cuffs.',   'مخمل كحلي بدانتيل مطرّز على الأطراف والأكمام.', 1, false],
-    ['8172', 'garnet-lace',      'Garnet Lace',      'عنابي بدانتيل',        '#7D1F2A', 'Garnet red velvet with matching lace along the front and cuffs.',         'مخمل عنابي بدانتيل من نفس اللون على الأطراف والأكمام.', 1, false],
-    ['8173', 'silver-dot',       'Silver Dot',       'أسود منقّط بالفضي',    '#1D1A1A', 'Black velvet covered in silver dots.',                                    'مخمل أسود منقّط بالفضي.', 1, false, 3 / 4],
-    ['8181', 'copper-fringe',    'Copper Fringe',    'نحاسي بشراشيب',        '#B5622B', 'Copper velvet with braided trim and tasseled cuffs.',                     'مخمل نحاسي بحواف مضفورة وشراشيب على الأكمام.', 1, false],
-    ['8177', 'onyx-crystal',     'Onyx Crystal',     'أسود بالكريستال',      '#0F0F12', 'Black velvet with black crystals across the chest and back.',             'مخمل أسود بكريستال أسود على الصدر والظهر.', 1, true],
+    ['8172', 'garnet-lace',      'Garnet Lace',      'عنابي بدانتيل',        '#7D1F2A', 'Garnet red velvet with a lapel collar and matching lace along the lapel, front and cuffs.', 'مخمل عنابي بياقة مفتوحة ودانتيل من نفس اللون على الياقة والأطراف والأكمام.', 1, false],
+    ['8173', 'silver-dot',       'Silver Dot',       'أسود منقّط بالفضي',    '#1D1A1A', 'Shiny black velvet covered in silver dots, with a lapel collar.',         'مخمل أسود لامع منقّط بالفضي بياقة مفتوحة.', 1, false, 3 / 4],
+    ['8181', 'copper-fringe',    'Copper Fringe',    'نحاسي بشراشيب',        '#A9562A', 'Copper velvet with braided trim and tasseled cuffs.',                     'مخمل نحاسي بحواف مضفورة وشراشيب على الأكمام.', 1, false],
+    ['8177', 'onyx-crystal',     'Onyx Crystal',     'أسود بكريستال أبيض',   '#0F0F12', 'Black velvet with small white crystals all around the top half.',         'مخمل أسود بكريستال أبيض صغير على النصف العلوي كاملاً.', 1, true],
     ['8182', 'cocoa-lace',       'Cocoa Lace',       'بني بدانتيل ذهبي',     '#5C4033', 'Cocoa brown velvet with gold lace along the front and cuffs.',            'مخمل بني بدانتيل ذهبي على الأطراف والأكمام.', 1, false],
-    ['8171', 'botanical',        'Botanical',        'بنفسجي بنقشة نباتية',  '#3B2A4D', 'Dark velvet with a botanical pattern in purple and green.',               'مخمل غامق بنقشة نباتية بالبنفسجي والأخضر.', 1, false],
-    ['8174', 'bordeaux-crystal', 'Bordeaux Crystal', 'بوردو بالكريستال',     '#5E1620', 'Bordeaux velvet with small crystals across the chest and back.',          'مخمل بوردو بكريستال صغير على الصدر والظهر.', 1, true],
-    ['8176', 'silver-loop',      'Silver Loop',      'أسود بحواف فضية',      '#17130F', 'Black velvet with silver beaded trim along the front and sleeves.',       'مخمل أسود بحواف فضية على الأطراف والأكمام.', 1, false],
-    ['8180', 'graphite-chevron', 'Graphite Chevron', 'رمادي ببطانة منقوشة',  '#5B5350', 'Graphite gray velvet with a zigzag-patterned lining.',                    'مخمل رمادي ببطانة بنقشة متعرجة.', 1, false]
+    ['8171', 'botanical',        'Botanical',        'غامق بنقشة نباتية',    '#241A2B', 'Very dark velvet with a quiet botanical pattern in deep purple and green.', 'مخمل غامق جداً بنقشة نباتية هادئة بالبنفسجي والأخضر الغامق.', 1, false],
+    ['8174', 'bordeaux-crystal', 'Bordeaux Crystal', 'بوردو بكريستال أحمر',  '#5E1620', 'Bordeaux velvet with small red crystals all around the top half.',        'مخمل بوردو بكريستال أحمر صغير على النصف العلوي كاملاً.', 1, true],
+    ['8176', 'silver-loop',      'Silver Loop',      'أسود بحواف فضية',      '#131112', 'Matte black velvet with a pale gray looped cord trim and dark beads along the front and around the sleeves.', 'مخمل أسود مطفي بحبل رمادي فاتح ملفوف مع خرز غامق على الأطراف وحول الأكمام.', 1, false],
+    ['8180', 'graphite-chevron', 'Graphite Chevron', 'رمادي ببطانة منقوشة',  '#4A4748', 'Dark graphite gray velvet with black braided trim, a black and white zigzag lining and turned-back cuffs to match.', 'مخمل رمادي غامق بحواف سوداء مضفورة وبطانة بنقشة متعرجة بالأبيض والأسود وأكمام مقلوبة من نفس البطانة.', 1, false],
+    // Added 30 Dec 2026. No style number and no worn photo yet: the hanger photo is the only one.
+    ['',     'mauve-lace',       'Mauve Lace',       'موف بدانتيل',          '#8C6F80', 'Mauve velvet with antique gold lace along the front, neck and cuffs, and a light olive lining.', 'مخمل موف بدانتيل ذهبي عتيق على الأطراف والرقبة والأكمام وبطانة زيتية فاتحة.', 1, false, 0, true],
+    ['',     'gold-chevron',     'Gold Chevron',     'أسود بحواف ذهبية',     '#141212', 'Shiny black velvet with gold braided trim, a zigzag lining in yellow, peach and sage, and turned-back cuffs to match.', 'مخمل أسود لامع بحواف ذهبية مضفورة وبطانة بنقشة متعرجة بالأصفر والخوخي والأخضر وأكمام مقلوبة من نفس البطانة.', 1, false, 0, true],
+    ['',     'sage-lace',        'Sage Lace',        'أخضر فاتح بدانتيل',    '#9DB488', 'Light green velvet with slate blue lace along the front, neck and cuffs, and a blue-gray lining.', 'مخمل أخضر فاتح بدانتيل أزرق رمادي على الأطراف والرقبة والأكمام وبطانة زرقاء رمادية.', 1, false, 0, true],
+    ['',     'eclipse-lace',     'Eclipse Lace',     'كحلي غامق بدانتيل',    '#14172A', 'Near-black navy velvet with dark circle lace along the front, neck and cuffs.', 'مخمل كحلي غامق قريب من الأسود بدانتيل دوائر غامق على الأطراف والرقبة والأكمام.', 1, false, 0, true]
   ];
 
   // The two-piece sets. One row per color.
   // [sallaId, set, key, English color, Arabic color, dot color, on-model photo, flat photo, stock]
-  // A photo written with a folder (sets/...) is a file under img/ as named: the first is the set on a mannequin, the second on hangers.
+  // A photo written with a folder (sets/...) is a file under img/ as named: -hanger is both pieces on hangers, -mannequin is the set on a mannequin.
   var ROWS = [
-    [0,          'lyon',    'chestnut',   'Chestnut',    'كستنائي',      '#4B2A26', 'sets/lyon-chestnut-mannequin', 'sets/lyon-chestnut-hanger', 1],
+    [0,          'lyon',    'chestnut',   'Chestnut',    'كستنائي',      '#4B2A26', 'sets/lyon-chestnut-hanger', 'sets/lyon-chestnut-mannequin', 1],
+    [0,          'lyon',    'smoke',      'Smoke gray',  'رمادي دخاني',  '#3A3A30', 'sets/lyon-smoke-hanger', null, 1],
+    [0,          'lyon',    'aubergine',  'Aubergine',   'باذنجاني',     '#3A2338', 'sets/lyon-aubergine-hanger', null, 1],
+
+    [0,          'verona',  'charcoal',   'Charcoal',    'رمادي غامق',   '#3B3B3D', 'sets/verona-charcoal-hanger', null, 1],
+    [0,          'verona',  'plum',       'Dark plum',   'باذنجاني غامق', '#33262F', 'sets/verona-plum-hanger', null, 1],
+
+    [0,          'sintra',  'black',      'Black',       'أسود',         '#121413', 'sets/sintra-black-hanger', null, 1],
+
+    [0,          'kyoto',   'teal',       'Teal gray',   'رمادي مخضر',   '#3F4F50', 'sets/kyoto-teal-hanger', null, 1],
+
+    [0,          'siena',   'taupe',      'Taupe',       'رمادي بيج',    '#A2957F', 'sets/siena-taupe-hanger', null, 1],
 
     [621341529,  'amalfi',  'pink',       'Pink',        'وردي',         '#E88DB4', 'd11874d1-84f4-42a4-9dd8-678c914a0441', 'f9e4cb59-cbd0-457a-9d37-ef668efe31a1', 1],
     [1120560981, 'amalfi',  'sage',       'Sage green',  'أخضر ميرمية',  '#9CAF94', '970225a8-97ef-41ec-8564-5bbf990f7456', 'ceb051d7-9be4-483c-beb2-a746969d4797', 1],
@@ -127,23 +174,22 @@ window.JAM = (function () {
   var PRODUCTS = [];
   ABAYAS.forEach(function (r) {
     var base = IMG + 'velvet/' + r[1];
-    var shots = [
-      { src: base + '-model' + EXT, ar: r[9] || 9 / 16, what: 'worn' },
-      { src: base + EXT, ar: 2 / 3, what: 'front' }
-    ];
+    var shots = [{ src: base + EXT, ar: 2 / 3, what: 'front' }];
+    if (!r[10]) shots.unshift({ src: base + '-model' + EXT, ar: r[9] || 9 / 16, what: 'worn' });
     if (r[8]) shots.push({ src: base + '-back' + EXT, ar: 2 / 3, what: 'back' });
     PRODUCTS.push({
       set: 'velvet', key: r[1], sku: 'velvet-' + r[1], kind: 'abaya', isNew: true, style: r[0], hex: r[4], stock: r[7],
       en: { name: r[2], sub: SETS.velvet.en.one, line: r[5] },
       ar: { name: r[3], sub: SETS.velvet.ar.one, line: r[6] },
-      photo: shots[0].src, hover: shots[1].src, shots: shots
+      photo: shots[0].src, hover: shots[1] ? shots[1].src : null, shots: shots
     });
   });
   ROWS.forEach(function (r) {
     var s = SETS[r[1]];
     var named = r[6].indexOf('/') !== -1;
-    var shots = [{ src: IMG + (named ? '' : 'studio/') + r[6] + EXT, ar: 3 / 4, what: named ? 'mannequin' : 'worn' }];
-    if (r[7]) shots.push({ src: IMG + r[7] + EXT, ar: 3 / 4, what: named ? 'front' : 'flat' });
+    var what = function (id, plain) { return !named ? plain : (/-mannequin$/.test(id) ? 'mannequin' : 'front'); };
+    var shots = [{ src: IMG + (named ? '' : 'studio/') + r[6] + EXT, ar: 3 / 4, what: what(r[6], 'worn') }];
+    if (r[7]) shots.push({ src: IMG + r[7] + EXT, ar: 3 / 4, what: what(r[7], 'flat') });
     PRODUCTS.push({
       set: r[1], key: r[2], sku: r[1] + '-' + r[2], kind: 'set', isNew: !!s.isNew, id: r[0], hex: r[5], stock: r[8],
       en: { name: s.en.name + ' set', sub: r[3], line: s.en.line },

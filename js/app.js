@@ -470,7 +470,7 @@
       ? '<div><dt>' + t('fPieces') + '</dt><dd>' + L(s).line + '</dd></div>' +
         '<div><dt>' + t('fColor') + '</dt><dd>' + L(p).sub + '</dd></div>'
       : '<div><dt>' + t('fPiece') + '</dt><dd>' + L(p).sub + '</dd></div>' +
-        '<div><dt>' + t('fStyle') + '</dt><dd><span dir="ltr">' + p.style + '</span></dd></div>';
+        (p.style ? '<div><dt>' + t('fStyle') + '</dt><dd><span dir="ltr">' + p.style + '</span></dd></div>' : '');
     return '<section class="pdp">' +
       '<div class="pdp__in">' +
       '<div class="pdp__media"><div class="gallery gallery--' + p.kind + '" id="gallery">' + galleryHtml(p) + '</div>' +
