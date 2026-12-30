@@ -145,7 +145,7 @@ b, strong { font-weight: 500; }
 .block__head p:not(.eyebrow) { color: var(--mute); max-width: 40rem; }
 .block__more { margin-top: 2.25rem; text-align: center; }
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem .75rem; }
-@media (min-width: 56rem) { .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2rem .75rem; } }
+@media (min-width: 56rem) { .tiles { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2rem .75rem; } }
 .tile { display: grid; align-content: start; text-decoration: none; font-size: .9rem; line-height: 1.55; }
 .tile__img { display: block; background: var(--well); aspect-ratio: 3 / 4; overflow: hidden; margin-bottom: .7rem; }
 .tile__img img { width: 100%; height: 100%; object-fit: cover; transition: transform 1.2s var(--ease); }

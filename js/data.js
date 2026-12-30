@@ -4,6 +4,7 @@ window.JAM = (function () {
   // Photos are stored in this repo under img/.
   // img/velvet/<key>-model.webp, <key>.webp, <key>-back.webp  the velvet abayas: worn, on the hanger, and the back where there is one.
   // img/studio/<id>.webp  the two-piece sets on a plain studio backdrop (the on-model photos the site shows).
+  // img/sets/<set>-<color>-mannequin.webp, -hanger.webp  the velvet two-piece set: on the mannequin, and both pieces on hangers.
   // img/<id>.webp         the photos copied from the Salla store (.github/workflows/photos.yml): street shots and flat lays.
   var IMG = 'img/';
   var EXT = '.webp';
@@ -18,6 +19,8 @@ window.JAM = (function () {
   var COMPARE_AT = 499;
   // Price of a velvet abaya. New pieces carry no crossed-out price.
   var ABAYA_PRICE = 647;
+  // Price of the velvet two-piece set. It is new, so it carries no crossed-out price either.
+  var VELVET_SET_PRICE = 429;
   var SHIPPING = { carrier: { en: 'Aramex', ar: 'أرامكس' }, fee: 29, freeFrom: 700 };
 
   // A group is what a shopper browses by: the velvet abayas, or one cut of the two-piece sets.
@@ -28,6 +31,13 @@ window.JAM = (function () {
       kind: 'abaya', isNew: true, price: ABAYA_PRICE,
       en: { name: 'Velvet abayas', one: 'Velvet abaya', line: 'New velvet abayas with lace, crystal and embroidered trims.' },
       ar: { name: 'عبايات مخمل', one: 'عباية مخمل', line: 'عبايات مخمل جديدة بالدانتيل والكريستال والتطريز.' }
+    },
+    lyon: {
+      kind: 'set', isNew: true, price: VELVET_SET_PRICE, compareAt: 0,
+      en: { name: 'Lyon', top: 'Long-sleeve velvet shirt with knot buttons', pieces: 'the shirt and the pants',
+            line: 'Long-sleeve velvet shirt with knot buttons and matching wide-leg velvet pants' },
+      ar: { name: 'ليون', top: 'قميص مخمل بأكمام طويلة وأزرار صينية', pieces: 'القميص والبنطلون',
+            line: 'قميص مخمل بأكمام طويلة وأزرار صينية مع بنطلون مخمل واسع' }
     },
     amalfi: {
       kind: 'set',
@@ -53,12 +63,12 @@ window.JAM = (function () {
   var PANTS = { en: ' and wide-leg pants', ar: ' مع بنطلون واسع' };
   Object.keys(SETS).forEach(function (k) {
     var s = SETS[k];
-    if (s.kind !== 'set') return;
+    if (s.kind !== 'set' || s.en.line) return;
     s.en.line = s.en.top + PANTS.en;
     s.ar.line = s.ar.top + PANTS.ar;
   });
   // The order the groups appear in everywhere: the menu, the home page, the shop page.
-  var SET_ORDER = ['velvet', 'amalfi', 'capri', 'suzhou', 'riviera'];
+  var SET_ORDER = ['velvet', 'lyon', 'amalfi', 'capri', 'suzhou', 'riviera'];
 
   // The velvet abayas. One row per design.
   // [style number, key, English name, Arabic name, dot color, English line, Arabic line, stock, has a photo of the back, model photo width / height]
@@ -78,7 +88,10 @@ window.JAM = (function () {
 
   // The two-piece sets. One row per color.
   // [sallaId, set, key, English color, Arabic color, dot color, on-model photo, flat photo, stock]
+  // A photo written with a folder (sets/...) is a file under img/ as named: the first is the set on a mannequin, the second on hangers.
   var ROWS = [
+    [0,          'lyon',    'chestnut',   'Chestnut',    'كستنائي',      '#4B2A26', 'sets/lyon-chestnut-mannequin', 'sets/lyon-chestnut-hanger', 1],
+
     [621341529,  'amalfi',  'pink',       'Pink',        'وردي',         '#E88DB4', 'd11874d1-84f4-42a4-9dd8-678c914a0441', 'f9e4cb59-cbd0-457a-9d37-ef668efe31a1', 1],
     [1120560981, 'amalfi',  'sage',       'Sage green',  'أخضر ميرمية',  '#9CAF94', '970225a8-97ef-41ec-8564-5bbf990f7456', 'ceb051d7-9be4-483c-beb2-a746969d4797', 1],
     [1039846783, 'amalfi',  'terracotta', 'Terracotta',  'تيراكوتا',     '#C4532F', 'd3fa837a-0d42-458c-8e00-a65e74581eab', 'e8d0d069-2df4-494c-b8e3-3a20b68b53e3', 1],
@@ -128,10 +141,11 @@ window.JAM = (function () {
   });
   ROWS.forEach(function (r) {
     var s = SETS[r[1]];
-    var shots = [{ src: IMG + 'studio/' + r[6] + EXT, ar: 3 / 4, what: 'worn' }];
-    if (r[7]) shots.push({ src: IMG + r[7] + EXT, ar: 3 / 4, what: 'flat' });
+    var named = r[6].indexOf('/') !== -1;
+    var shots = [{ src: IMG + (named ? '' : 'studio/') + r[6] + EXT, ar: 3 / 4, what: named ? 'mannequin' : 'worn' }];
+    if (r[7]) shots.push({ src: IMG + r[7] + EXT, ar: 3 / 4, what: named ? 'front' : 'flat' });
     PRODUCTS.push({
-      set: r[1], key: r[2], sku: r[1] + '-' + r[2], kind: 'set', isNew: false, id: r[0], hex: r[5], stock: r[8],
+      set: r[1], key: r[2], sku: r[1] + '-' + r[2], kind: 'set', isNew: !!s.isNew, id: r[0], hex: r[5], stock: r[8],
       en: { name: s.en.name + ' set', sub: r[3], line: s.en.line },
       ar: { name: 'طقم ' + s.ar.name, sub: r[4], line: s.ar.line },
       photo: shots[0].src, hover: r[7] ? shots[1].src : null, shots: shots
@@ -144,7 +158,7 @@ window.JAM = (function () {
     SETS: SETS, SET_ORDER: SET_ORDER, PRODUCTS: PRODUCTS,
     price: function (p) { return SETS[p.set].price || PRICE; },
     // the crossed-out price, or 0 where there is none
-    compareAt: function (p) { return SETS[p.set].kind === 'set' ? COMPARE_AT : 0; },
+    compareAt: function (p) { var s = SETS[p.set]; return s.kind !== 'set' ? 0 : (s.compareAt != null ? s.compareAt : COMPARE_AT); },
     bySku: function (sku) { return PRODUCTS.find(function (p) { return p.sku === sku; }); },
     // a group's products, the ones in stock first
     inSet: function (set) {

@@ -33,8 +33,8 @@
       checkout: 'Checkout', bagNote: 'Return or exchange within 30 days. Pay by {m}.',
       heroEyebrow: 'New collection', heroLine: '{n} new designs in velvet. Free size. {p} each.', heroCta: 'Shop the abayas',
       newIn: 'New in', viewAbayas: 'View all {n} abayas',
-      setsTitle: 'Two-piece sets', setsLine: 'A shirt or blouse with matching wide-leg pants, in four cuts. {p} a set.',
-      setName: '{s} set', colors: '{n} colors', viewColors: 'View the colors',
+      setsTitle: 'Two-piece sets', setsLine: 'A shirt or blouse with matching wide-leg pants. From {p} a set.',
+      setName: '{s} set', colors: '{n} colors', oneColor: '1 color', viewColors: 'View the colors',
       svcShipH: 'Delivery', svcShip: '{c}, {fee}. Free on orders from {free}.',
       svcReturnsH: 'Returns', svcReturns: '<a href="#/returns">Return or exchange within 30 days</a> of delivery.',
       svcSizeH: 'Size', svcSize: 'Every piece is free size.',
@@ -53,7 +53,7 @@
       factsShip: 'Delivery and returns',
       factsShipText: 'Delivery with {c} is {fee}, and free on orders from {free}. You can return or exchange your order within 30 days of receiving it. <a href="#/returns">Details</a>',
       factsPay: 'Payment', more: 'You may also like',
-      shotWorn: 'worn', shotFront: 'on the hanger', shotBack: 'the back', shotFlat: 'both pieces laid flat',
+      shotWorn: 'worn', shotMannequin: 'on the mannequin', shotFront: 'on the hanger', shotBack: 'the back', shotFlat: 'both pieces laid flat',
       stepShip: 'Delivery', stepPay: 'Payment', yourOrder: 'Your order', summaryNote: 'Return or exchange within 30 days of delivery.',
       coEmpty: 'Your bag is empty. Pick something first.',
       formH: 'Delivery details', fName: 'Full name', fPhone: 'Mobile number', fCity: 'City', fDistrict: 'District', fAddress: 'Address (street and building number)',
@@ -110,8 +110,8 @@
       checkout: 'إتمام الطلب', bagNote: 'استرجاع أو استبدال خلال ٣٠ يوم. الدفع ب{m}.',
       heroEyebrow: 'تشكيلة جديدة', heroLine: '{n} تصميم جديد من المخمل. فري سايز. {p} للعباية.', heroCta: 'تسوّقي العبايات',
       newIn: 'وصل حديثاً', viewAbayas: 'كل العبايات ({n})',
-      setsTitle: 'أطقم من قطعتين', setsLine: 'قميص أو بلوزة مع بنطلون واسع بنفس القماش واللون، بأربع قصّات. {p} للطقم.',
-      setName: 'طقم {s}', colors: '{n} ألوان', viewColors: 'شوفي الألوان',
+      setsTitle: 'أطقم من قطعتين', setsLine: 'قميص أو بلوزة مع بنطلون واسع بنفس القماش واللون. من {p} للطقم.',
+      setName: 'طقم {s}', colors: '{n} ألوان', oneColor: 'لون واحد', viewColors: 'شوفي الألوان',
       svcShipH: 'التوصيل', svcShip: '{c} {fee}، ومجاني للطلبات من {free}.',
       svcReturnsH: 'الاسترجاع', svcReturns: '<a href="#/returns">استرجاع أو استبدال خلال ٣٠ يوم</a> من الاستلام.',
       svcSizeH: 'المقاس', svcSize: 'كل القطع فري سايز.',
@@ -130,7 +130,7 @@
       factsShip: 'التوصيل والاسترجاع',
       factsShipText: 'التوصيل مع {c} بـ {fee}، ومجاني للطلبات من {free}. تقدرين ترجّعين طلبك أو تبدّلينه خلال ٣٠ يوم من استلامه. <a href="#/returns">التفاصيل</a>',
       factsPay: 'الدفع', more: 'ممكن يعجبك',
-      shotWorn: 'صورة اللبس', shotFront: 'على العلّاقة', shotBack: 'من الخلف', shotFlat: 'القطعتين',
+      shotWorn: 'صورة اللبس', shotMannequin: 'على المانيكان', shotFront: 'على العلّاقة', shotBack: 'من الخلف', shotFlat: 'القطعتين',
       stepShip: 'التوصيل', stepPay: 'الدفع', yourOrder: 'طلبك', summaryNote: 'استرجاع أو استبدال خلال ٣٠ يوم من الاستلام.',
       coEmpty: 'سلتك فاضية. اختاري قطعتك أول.',
       formH: 'بيانات التوصيل', fName: 'الاسم الكامل', fPhone: 'رقم الجوال', fCity: 'المدينة', fDistrict: 'الحي', fAddress: 'العنوان (الشارع ورقم المبنى)',
@@ -324,7 +324,7 @@
   // One product in a grid: photo, its two names, price. With a mouse, pointing at it shows the second photo.
   function cardHtml(p) {
     var second = finePointer && p.hover
-      ? '<span class="card__alt' + (isSet(p) ? ' card__alt--flat' : '') + '"><img src="' + p.hover + '" alt="" loading="lazy"></span>' : '';
+      ? '<span class="card__alt' + (p.shots[1] && p.shots[1].what === 'flat' ? ' card__alt--flat' : '') + '"><img src="' + p.hover + '" alt="" loading="lazy"></span>' : '';
     var tag = !p.stock ? '<span class="tag">' + t('soldOut') + '</span>' : (p.isNew ? '<span class="tag tag--new">' + t('isNew') + '</span>' : '');
     return '<a class="card card--' + p.kind + (p.stock ? '' : ' card--out') + '" href="' + href(p) + '">' +
       '<span class="card__img"><img src="' + p.photo + '" alt="' + esc(fullName(p)) + '" loading="lazy">' + second + tag + '</span>' +
@@ -357,10 +357,10 @@
       var list = J.inSet(k), first = list[0], inStock = list.filter(function (p) { return p.stock; });
       return '<a class="tile" href="#/set/' + k + '">' +
         '<span class="tile__img"><img src="' + first.photo + '" alt="' + esc(groupTitle(k)) + '" loading="lazy"></span>' +
-        '<span class="tile__name">' + groupTitle(k) + '</span>' +
+        '<span class="tile__name">' + groupTitle(k) + (J.SETS[k].isNew ? ' ' + newTag() : '') + '</span>' +
         '<span class="tile__line">' + L(J.SETS[k]).line + '</span>' +
         '<span class="tile__dots" aria-hidden="true">' + inStock.map(function (p) { return '<i class="dot" style="--c:' + p.hex + '"></i>'; }).join('') + '</span>' +
-        '<span class="tile__foot"><span>' + t('colors', { n: num(inStock.length) }) + '</span>' + priceHtml(first) + '</span></a>';
+        '<span class="tile__foot"><span>' + (inStock.length === 1 ? t('oneColor') : t('colors', { n: num(inStock.length) })) + '</span>' + priceHtml(first) + '</span></a>';
     }).join('');
     var v = shipVars();
     return '<section class="hero">' +
@@ -414,7 +414,7 @@
   }
 
   /* ---------- product page ---------- */
-  function shotLabel(what) { return t({ worn: 'shotWorn', front: 'shotFront', back: 'shotBack', flat: 'shotFlat' }[what] || 'shotWorn'); }
+  function shotLabel(what) { return t({ worn: 'shotWorn', mannequin: 'shotMannequin', front: 'shotFront', back: 'shotBack', flat: 'shotFlat' }[what] || 'shotWorn'); }
   // The photos, two to a row. Each takes a share of the row equal to its shape, so a row's photos come out the same height.
   function galleryHtml(p) {
     var rows = [], i;
@@ -437,7 +437,8 @@
   function moreHtml(p) {
     var list;
     if (isSet(p)) {
-      list = J.groups('set').filter(function (k) { return k !== p.set; }).map(function (k) { return J.inSet(k)[0]; });
+      // three other sets and an abaya, so the row stays at four
+      list = J.groups('set').filter(function (k) { return k !== p.set; }).slice(0, 3).map(function (k) { return J.inSet(k)[0]; });
       list.push(J.inSet('velvet')[0]);
     } else {
       // the next abayas after this one, so every page shows a different four

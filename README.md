@@ -18,7 +18,7 @@ Storefront for JAM (velvet abayas and women's two-piece sets), live at https://s
 
 ## Pages
 
-Addresses are hash routes: `#/` home, `#/abayas` the velvet abayas, `#/sets` the four two-piece sets, `#/set/amalfi` one set, `#/shop` everything, `#/p/velvet/marigold` or `#/p/amalfi/pink` a product, `#/checkout`, `#/returns` (delivery and returns). `/?lang=ar` opens the site in Arabic and remembers it.
+Addresses are hash routes: `#/` home, `#/abayas` the velvet abayas, `#/sets` the two-piece sets, `#/set/amalfi` one set, `#/shop` everything, `#/p/velvet/marigold` or `#/p/amalfi/pink` a product, `#/checkout`, `#/returns` (delivery and returns). `/?lang=ar` opens the site in Arabic and remembers it.
 
 ## Changing things
 
