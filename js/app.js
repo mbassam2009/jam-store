@@ -31,6 +31,7 @@
       subtotal: 'Subtotal', delivery: 'Delivery ({c})', total: 'Total', remove: 'Remove',
       meterDone: 'Your order ships free.', meterLeft: '{n} away from free delivery.',
       checkout: 'Checkout', bagNote: 'Return or exchange within 30 days. Pay by {m}.',
+      lineupLabel: 'The collection, worn. Choose a look to open it.', goLeft: 'Scroll left', goRight: 'Scroll right',
       heroEyebrow: 'New collection', heroLine: '{n} new designs in velvet. Free size. {p} each.', heroCta: 'Shop the abayas',
       newIn: 'New in', viewAbayas: 'View all {n} abayas',
       setsTitle: 'Two-piece sets', setsLine: 'A shirt or blouse with matching wide-leg pants. From {p} a set.',
@@ -108,6 +109,7 @@
       subtotal: 'المجموع', delivery: 'الشحن ({c})', total: 'الإجمالي', remove: 'حذف',
       meterDone: 'التوصيل مجاني لطلبك.', meterLeft: 'باقي {n} والتوصيل مجاني.',
       checkout: 'إتمام الطلب', bagNote: 'استرجاع أو استبدال خلال ٣٠ يوم. الدفع ب{m}.',
+      lineupLabel: 'التشكيلة على العارضات. اختاري إطلالة لفتحها.', goLeft: 'تمرير لليسار', goRight: 'تمرير لليمين',
       heroEyebrow: 'تشكيلة جديدة', heroLine: '{n} تصميم جديد من المخمل. فري سايز. {p} للعباية.', heroCta: 'تسوّقي العبايات',
       newIn: 'وصل حديثاً', viewAbayas: 'كل العبايات ({n})',
       setsTitle: 'أطقم من قطعتين', setsLine: 'قميص أو بلوزة مع بنطلون واسع بنفس القماش واللون. من {p} للطقم.',
@@ -345,13 +347,27 @@
   }
 
   /* ---------- home ---------- */
+  var LINEUP = [
+    [1, 1411, [['velvet', 'marigold', 0, 23.67], ['velvet', 'midnight-lace', 23.67, 18.43], ['velvet', 'garnet-lace', 42.1, 17.93], ['velvet', 'silver-dot', 60.03, 19.06], ['velvet', 'sage-lace', 79.09, 20.91]]],
+    [2, 1688, [['lyon', 'chestnut', 0, 28.08], ['lyon', 'smoke', 28.08, 20.97], ['lyon', 'aubergine', 49.05, 17.89], ['verona', 'charcoal', 66.94, 33.06]]],
+    [3, 1587, [['velvet', 'copper-fringe', 0, 21.24], ['velvet', 'onyx-crystal', 21.24, 18.9], ['velvet', 'mauve-lace', 40.14, 18.08], ['velvet', 'botanical', 58.22, 18.84], ['velvet', 'gold-chevron', 77.06, 22.94]]],
+    [4, 1629, [['verona', 'plum', 0, 33.52], ['sintra', 'black', 33.52, 22.4], ['kyoto', 'teal', 55.92, 21.37], ['siena', 'taupe', 77.29, 22.71]]],
+    [5, 1536, [['velvet', 'cocoa-lace', 0, 22.27], ['velvet', 'silver-loop', 22.27, 18.81], ['velvet', 'bordeaux-crystal', 41.08, 17.77], ['velvet', 'graphite-chevron', 58.85, 20.06], ['velvet', 'eclipse-lace', 78.91, 21.09]]]
+  ];
   function homeHtml() {
     var velvet = J.SETS.velvet, abayas = J.inSet('velvet');
-    var live = abayas.filter(function (p) { return p.stock; });
-    var lead = (live.length >= 3 ? live : abayas).slice(0, 3);
-    var photos = lead.map(function (p, i) {
-      return '<a class="hero__photo" href="' + href(p) + '"><img src="' + p.photo + '" alt="' + esc(fullName(p)) + '"' + (i < 2 ? ' fetchpriority="high"' : '') + '>' +
-        '<span class="hero__cap">' + L(p).name + '</span></a>';
+    // The opening lineup: five photos side by side, each model is a link to what she wears.
+    // [file, width at 1000 high, [[set, key, left %, width %], ...]]
+    var caption = function (p) { return p.kind === 'abaya' ? L(p).name : L(J.SETS[p.set]).name + ' ' + L(p).sub; };
+    var lineup = LINEUP.map(function (seg, i) {
+      var spots = seg[2].map(function (m) {
+        var p = J.bySku(m[0] + '-' + m[1]);
+        if (!p) return '';
+        return '<a class="lineup__spot" href="' + href(p) + '" style="left:' + m[2] + '%;width:' + m[3] + '%" aria-label="' + esc(fullName(p)) + '">' +
+          '<span class="lineup__cap">' + caption(p) + '</span></a>';
+      }).join('');
+      return '<div class="lineup__seg" style="--w:' + seg[1] + '"><img src="img/lineup/' + seg[0] + '.webp" width="' + seg[1] + '" height="1000" alt=""' +
+        (i === 0 ? ' fetchpriority="high"' : i > 1 ? ' loading="lazy"' : '') + '>' + spots + '</div>';
     }).join('');
     var tiles = J.groups('set').map(function (k) {
       var list = J.inSet(k), first = list[0], inStock = list.filter(function (p) { return p.stock; });
@@ -363,8 +379,10 @@
         '<span class="tile__foot"><span>' + (inStock.length === 1 ? t('oneColor') : t('colors', { n: num(inStock.length) })) + '</span>' + priceHtml(first) + '</span></a>';
     }).join('');
     var v = shipVars();
-    return '<section class="hero">' +
-      '<div class="hero__photos">' + photos + '</div>' +
+    return '<section class="hero hero--lineup">' +
+      '<div class="lineup" id="lineup" role="group" aria-label="' + esc(t('lineupLabel')) + '"><div class="lineup__track">' + lineup + '</div></div>' +
+      '<button class="lineup__nav lineup__nav--l" type="button" data-lineup="-1" aria-label="' + esc(t('goLeft')) + '"><span aria-hidden="true">&#8592;</span></button>' +
+      '<button class="lineup__nav lineup__nav--r" type="button" data-lineup="1" aria-label="' + esc(t('goRight')) + '"><span aria-hidden="true">&#8594;</span></button>' +
       '<div class="hero__text"><p class="eyebrow">' + t('heroEyebrow') + '</p>' +
       '<h1 class="hero__title">' + L(velvet).name + '</h1>' +
       '<p class="hero__line">' + t('heroLine', { n: num(abayas.length), p: sar(velvet.price) }) + '</p>' +
@@ -921,6 +939,8 @@
       go(nav.getAttribute('href'));
       return;
     }
+    var arrow = e.target.closest('[data-lineup]'), strip = document.getElementById('lineup');
+    if (arrow && strip) { strip.scrollBy({ left: +arrow.dataset.lineup * strip.clientWidth * .75, behavior: reduceMotion ? 'auto' : 'smooth' }); return; }
     var el = e.target.closest('[data-add],[data-rm],[data-close],[data-edit],[data-reload]');
     if (!el) return;
     if (el.hasAttribute('data-reload')) { location.reload(); return; }
