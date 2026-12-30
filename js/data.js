@@ -106,38 +106,38 @@ window.JAM = (function () {
   var ABAYAS = [
     ['8183', 'marigold',         'Marigold',         'أصفر بتطريز ذهبي',     '#D9A521', 'Marigold yellow velvet with gold embroidered trim.',                      'مخمل أصفر بتطريز ذهبي على الأطراف والأكمام.', 1, false],
     ['8179', 'midnight-lace',    'Midnight Lace',    'كحلي بدانتيل',         '#1C2440', 'Midnight blue velvet with embroidered lace along the front and cuffs.',   'مخمل كحلي بدانتيل مطرّز على الأطراف والأكمام.', 1, false],
-    ['8172', 'garnet-lace',      'Garnet Lace',      'عنابي بدانتيل',        '#7D1F2A', 'Garnet red velvet with a lapel collar and matching lace along the lapel, front and cuffs.', 'مخمل عنابي بياقة مفتوحة ودانتيل من نفس اللون على الياقة والأطراف والأكمام.', 1, false],
-    ['8173', 'silver-dot',       'Silver Dot',       'أسود منقّط بالفضي',    '#1D1A1A', 'Shiny black velvet covered in silver dots, with a lapel collar.',         'مخمل أسود لامع منقّط بالفضي بياقة مفتوحة.', 1, false, 3 / 4],
+    ['8172', 'garnet-lace',      'Garnet Lace',      'عنابي بدانتيل',        '#7D1F2A', 'Garnet red velvet with a lapel collar and matching lace along the lapel, front and cuffs.', 'مخمل عنابي بياقة مفتوحة ودانتيل من نفس اللون على الياقة والأطراف والأكمام.', 1, false, 2 / 3],
+    ['8173', 'silver-dot',       'Silver Dot',       'أسود منقّط بالفضي',    '#1D1A1A', 'Shiny black velvet covered in silver dots, with a lapel collar.',         'مخمل أسود لامع منقّط بالفضي بياقة مفتوحة.', 1, false, 2 / 3],
     ['8181', 'copper-fringe',    'Copper Fringe',    'نحاسي بشراشيب',        '#A9562A', 'Copper velvet with braided trim and tasseled cuffs.',                     'مخمل نحاسي بحواف مضفورة وشراشيب على الأكمام.', 1, false],
-    ['8177', 'onyx-crystal',     'Onyx Crystal',     'أسود بكريستال أبيض',   '#0F0F12', 'Black velvet with small white crystals all around the top half.',         'مخمل أسود بكريستال أبيض صغير على النصف العلوي كاملاً.', 1, true],
+    ['8177', 'onyx-crystal',     'Onyx Crystal',     'أسود بكريستال أبيض',   '#0F0F12', 'Black velvet with small white crystals all around the top half.',         'مخمل أسود بكريستال أبيض صغير على النصف العلوي كاملاً.', 1, true, 2 / 3],
     ['8182', 'cocoa-lace',       'Cocoa Lace',       'بني بدانتيل ذهبي',     '#5C4033', 'Cocoa brown velvet with gold lace along the front and cuffs.',            'مخمل بني بدانتيل ذهبي على الأطراف والأكمام.', 1, false],
     ['8171', 'botanical',        'Botanical',        'غامق بنقشة نباتية',    '#241A2B', 'Very dark velvet with a quiet botanical pattern in deep purple and green.', 'مخمل غامق جداً بنقشة نباتية هادئة بالبنفسجي والأخضر الغامق.', 1, false],
     ['8174', 'bordeaux-crystal', 'Bordeaux Crystal', 'بوردو بكريستال أحمر',  '#5E1620', 'Bordeaux velvet with small red crystals all around the top half.',        'مخمل بوردو بكريستال أحمر صغير على النصف العلوي كاملاً.', 1, true],
-    ['8176', 'silver-loop',      'Silver Loop',      'أسود بحواف فضية',      '#131112', 'Matte black velvet with a pale gray looped cord trim and dark beads along the front and around the sleeves.', 'مخمل أسود مطفي بحبل رمادي فاتح ملفوف مع خرز غامق على الأطراف وحول الأكمام.', 1, false],
-    ['8180', 'graphite-chevron', 'Graphite Chevron', 'رمادي ببطانة منقوشة',  '#4A4748', 'Dark graphite gray velvet with black braided trim, a black and white zigzag lining and turned-back cuffs to match.', 'مخمل رمادي غامق بحواف سوداء مضفورة وبطانة بنقشة متعرجة بالأبيض والأسود وأكمام مقلوبة من نفس البطانة.', 1, false],
+    ['8176', 'silver-loop',      'Silver Loop',      'أسود بحواف فضية',      '#131112', 'Matte black velvet with a pale gray looped cord trim and dark beads along the front and around the sleeves.', 'مخمل أسود مطفي بحبل رمادي فاتح ملفوف مع خرز غامق على الأطراف وحول الأكمام.', 1, false, 2 / 3],
+    ['8180', 'graphite-chevron', 'Graphite Chevron', 'رمادي ببطانة منقوشة',  '#4A4748', 'Dark graphite gray velvet with black braided trim, a black and white zigzag lining and turned-back cuffs to match.', 'مخمل رمادي غامق بحواف سوداء مضفورة وبطانة بنقشة متعرجة بالأبيض والأسود وأكمام مقلوبة من نفس البطانة.', 1, false, 2 / 3],
     // Added 30 Dec 2026. No style number and no worn photo yet: the hanger photo is the only one.
-    ['',     'mauve-lace',       'Mauve Lace',       'موف بدانتيل',          '#8C6F80', 'Mauve velvet with antique gold lace along the front, neck and cuffs, and a light olive lining.', 'مخمل موف بدانتيل ذهبي عتيق على الأطراف والرقبة والأكمام وبطانة زيتية فاتحة.', 1, false, 0, true],
-    ['',     'gold-chevron',     'Gold Chevron',     'أسود بحواف ذهبية',     '#141212', 'Shiny black velvet with gold braided trim, a zigzag lining in yellow, peach and sage, and turned-back cuffs to match.', 'مخمل أسود لامع بحواف ذهبية مضفورة وبطانة بنقشة متعرجة بالأصفر والخوخي والأخضر وأكمام مقلوبة من نفس البطانة.', 1, false, 0, true],
-    ['',     'sage-lace',        'Sage Lace',        'أخضر فاتح بدانتيل',    '#9DB488', 'Light green velvet with slate blue lace along the front, neck and cuffs, and a blue-gray lining.', 'مخمل أخضر فاتح بدانتيل أزرق رمادي على الأطراف والرقبة والأكمام وبطانة زرقاء رمادية.', 1, false, 0, true],
-    ['',     'eclipse-lace',     'Eclipse Lace',     'كحلي غامق بدانتيل',    '#14172A', 'Near-black navy velvet with dark circle lace along the front, neck and cuffs.', 'مخمل كحلي غامق قريب من الأسود بدانتيل دوائر غامق على الأطراف والرقبة والأكمام.', 1, false, 0, true]
+    ['',     'mauve-lace',       'Mauve Lace',       'موف بدانتيل',          '#8C6F80', 'Mauve velvet with antique gold lace along the front, neck and cuffs, and a light olive lining.', 'مخمل موف بدانتيل ذهبي عتيق على الأطراف والرقبة والأكمام وبطانة زيتية فاتحة.', 1, false, 2 / 3],
+    ['',     'gold-chevron',     'Gold Chevron',     'أسود بحواف ذهبية',     '#141212', 'Shiny black velvet with gold braided trim, a zigzag lining in yellow, peach and sage, and turned-back cuffs to match.', 'مخمل أسود لامع بحواف ذهبية مضفورة وبطانة بنقشة متعرجة بالأصفر والخوخي والأخضر وأكمام مقلوبة من نفس البطانة.', 1, false, 2 / 3],
+    ['',     'sage-lace',        'Sage Lace',        'أخضر فاتح بدانتيل',    '#9DB488', 'Light green velvet with slate blue lace along the front, neck and cuffs, and a blue-gray lining.', 'مخمل أخضر فاتح بدانتيل أزرق رمادي على الأطراف والرقبة والأكمام وبطانة زرقاء رمادية.', 1, false, 2 / 3],
+    ['',     'eclipse-lace',     'Eclipse Lace',     'كحلي غامق بدانتيل',    '#14172A', 'Near-black navy velvet with dark circle lace along the front, neck and cuffs.', 'مخمل كحلي غامق قريب من الأسود بدانتيل دوائر غامق على الأطراف والرقبة والأكمام.', 1, false, 2 / 3]
   ];
 
   // The two-piece sets. One row per color.
-  // [sallaId, set, key, English color, Arabic color, dot color, on-model photo, flat photo, stock]
-  // A photo written with a folder (sets/...) is a file under img/ as named: -hanger is both pieces on hangers, -mannequin is the set on a mannequin.
+  // [sallaId, set, key, English color, Arabic color, dot color, on-model photo, flat photo, stock, third photo]
+  // A photo written with a folder (sets/...) is a file under img/ as named: -model is the set worn, -hanger is both pieces on hangers, -mannequin is the set on a mannequin.
   var ROWS = [
-    [0,          'lyon',    'chestnut',   'Chestnut',    'كستنائي',      '#4B2A26', 'sets/lyon-chestnut-hanger', 'sets/lyon-chestnut-mannequin', 1],
-    [0,          'lyon',    'smoke',      'Smoke gray',  'رمادي دخاني',  '#3A3A30', 'sets/lyon-smoke-hanger', null, 1],
-    [0,          'lyon',    'aubergine',  'Aubergine',   'باذنجاني',     '#3A2338', 'sets/lyon-aubergine-hanger', null, 1],
+    [0,          'lyon',    'chestnut',   'Chestnut',    'كستنائي',      '#4B2A26', 'sets/lyon-chestnut-model', 'sets/lyon-chestnut-hanger', 1, 'sets/lyon-chestnut-mannequin'],
+    [0,          'lyon',    'smoke',      'Smoke gray',  'رمادي دخاني',  '#3A3A30', 'sets/lyon-smoke-model', 'sets/lyon-smoke-hanger', 1],
+    [0,          'lyon',    'aubergine',  'Aubergine',   'باذنجاني',     '#3A2338', 'sets/lyon-aubergine-model', 'sets/lyon-aubergine-hanger', 1],
 
-    [0,          'verona',  'charcoal',   'Charcoal',    'رمادي غامق',   '#3B3B3D', 'sets/verona-charcoal-hanger', null, 1],
-    [0,          'verona',  'plum',       'Dark plum',   'باذنجاني غامق', '#33262F', 'sets/verona-plum-hanger', null, 1],
+    [0,          'verona',  'charcoal',   'Charcoal',    'رمادي غامق',   '#3B3B3D', 'sets/verona-charcoal-model', 'sets/verona-charcoal-hanger', 1],
+    [0,          'verona',  'plum',       'Dark plum',   'باذنجاني غامق', '#33262F', 'sets/verona-plum-model', 'sets/verona-plum-hanger', 1],
 
-    [0,          'sintra',  'black',      'Black',       'أسود',         '#121413', 'sets/sintra-black-hanger', null, 1],
+    [0,          'sintra',  'black',      'Black',       'أسود',         '#121413', 'sets/sintra-black-model', 'sets/sintra-black-hanger', 1],
 
-    [0,          'kyoto',   'teal',       'Teal gray',   'رمادي مخضر',   '#3F4F50', 'sets/kyoto-teal-hanger', null, 1],
+    [0,          'kyoto',   'teal',       'Teal gray',   'رمادي مخضر',   '#3F4F50', 'sets/kyoto-teal-model', 'sets/kyoto-teal-hanger', 1],
 
-    [0,          'siena',   'taupe',      'Taupe',       'رمادي بيج',    '#A2957F', 'sets/siena-taupe-hanger', null, 1],
+    [0,          'siena',   'taupe',      'Taupe',       'رمادي بيج',    '#A2957F', 'sets/siena-taupe-model', 'sets/siena-taupe-hanger', 1],
 
     [621341529,  'amalfi',  'pink',       'Pink',        'وردي',         '#E88DB4', 'd11874d1-84f4-42a4-9dd8-678c914a0441', 'f9e4cb59-cbd0-457a-9d37-ef668efe31a1', 1],
     [1120560981, 'amalfi',  'sage',       'Sage green',  'أخضر ميرمية',  '#9CAF94', '970225a8-97ef-41ec-8564-5bbf990f7456', 'ceb051d7-9be4-483c-beb2-a746969d4797', 1],
@@ -187,9 +187,10 @@ window.JAM = (function () {
   ROWS.forEach(function (r) {
     var s = SETS[r[1]];
     var named = r[6].indexOf('/') !== -1;
-    var what = function (id, plain) { return !named ? plain : (/-mannequin$/.test(id) ? 'mannequin' : 'front'); };
+    var what = function (id, plain) { return !named ? plain : (/-model$/.test(id) ? 'worn' : /-mannequin$/.test(id) ? 'mannequin' : 'front'); };
     var shots = [{ src: IMG + (named ? '' : 'studio/') + r[6] + EXT, ar: 3 / 4, what: what(r[6], 'worn') }];
     if (r[7]) shots.push({ src: IMG + r[7] + EXT, ar: 3 / 4, what: what(r[7], 'flat') });
+    if (r[9]) shots.push({ src: IMG + r[9] + EXT, ar: 3 / 4, what: what(r[9], 'flat') });
     PRODUCTS.push({
       set: r[1], key: r[2], sku: r[1] + '-' + r[2], kind: 'set', isNew: !!s.isNew, id: r[0], hex: r[5], stock: r[8],
       en: { name: s.en.name + ' set', sub: r[3], line: s.en.line },
