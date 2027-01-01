@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JAM | Price preview</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23000'/%3E%3Ctext x='32' y='46' text-anchor='middle' font-family='Didot,Bodoni MT,Georgia,serif' font-size='40' fill='%23fff'%3EJ%3C/text%3E%3C/svg%3E">
+  <link rel="preload" href="../fonts/plex-latin-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../fonts/bodoni-moda-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../css/style.css?v=35">
+  <script src="../js/lang.js?v=30"></script>
+</head>
+<body>
+  <a class="skip" href="#app">Skip to content</a>
+
+  <p class="preview-bar" id="previewBar" hidden></p>
+
+  <p class="promise" id="promise">
+    <span>Free delivery from 700 SAR</span>
+    <a href="#/returns">Returns within 30 days</a>
+  </p>
+
+  <header class="top" id="top">
+    <nav class="top__nav" id="nav" aria-label="Shop">
+      <a href="#/abayas">Abayas <span class="new">New</span></a>
+      <a href="#/sets">Two-piece sets</a>
+      <a href="#/shop">Shop all</a>
+    </nav>
+    <a class="top__logo" href="#/" aria-label="JAM">
+      <span class="logo-word">JAM</span><span class="logo-sub">PARIS</span>
+    </a>
+    <div class="top__tools">
+      <button class="top__lang" id="langBtn" type="button" lang="ar" aria-label="عرض الموقع بالعربية">العربية</button>
+      <button class="top__cart" id="cartBtn" type="button" aria-haspopup="dialog" aria-controls="cart">
+        <span id="cartLabel">Bag</span> <span class="top__count" id="cartCount" aria-live="polite">(0)</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="app" tabindex="-1"></main>
+
+  <footer class="foot">
+    <div class="foot__in">
+      <div class="foot__brand">
+        <span class="logo-word" aria-hidden="true">JAM</span>
+        <p id="footLine">Velvet abayas and two-piece sets. Free size.</p>
+      </div>
+      <nav class="foot__col" id="footShop" aria-label="Shop"></nav>
+      <div class="foot__col" id="footHelp"></div>
+      <div class="foot__col" id="footPay"></div>
+    </div>
+  </footer>
+
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="cart" id="cart" role="dialog" aria-modal="true" aria-labelledby="cartTitle" hidden>
+    <header class="cart__head">
+      <h2 id="cartTitle">Bag</h2>
+      <button class="cart__close" id="cartClose" type="button">Close</button>
+    </header>
+    <div class="cart__body" id="cartBody"></div>
+  </aside>
+
+  <script src="data.js?v=1"></script>
+  <script src="app.js?v=1"></script>
+</body>
+</html>
